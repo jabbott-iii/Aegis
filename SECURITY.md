@@ -57,7 +57,8 @@ These response targets are proposed; the owner has yet to confirm them.
 
 In scope:
 
-- The Aegis Android app (all modules).
+- The Aegis Android app (all modules), including its native code: the
+  Rust libraries that ADR-0008 plans, and how the app loads them.
 - The threat-intel bundle format, signature verification, and the update
   client.
 - `tools/intel-pipeline` and the CI workflows that build and sign bundles.
@@ -88,9 +89,8 @@ In place now:
 - **CI:** CodeQL analysis for Java and Kotlin, and lint checks for TLS,
   Network Security Config, exported components, WebView, dynamic code
   loading, and world-readable files promoted to errors
-  ([`docs/04-quality.md`](docs/04-quality.md)). The latest CI and CodeQL
-  runs on `main` fail on dependency verification
-  ([`README.md`](README.md), "Status").
+  ([`docs/04-quality.md`](docs/04-quality.md)). CI and CodeQL pass on
+  GitHub for `main` (2026-11-08; [`README.md`](README.md), "Status").
 - **Workflow hardening:** third-party actions are pinned by commit SHA, the
   default `GITHUB_TOKEN` permissions are read-only, and workflows triggered
   by forks never get secrets.
@@ -104,6 +104,16 @@ Designed, and built with the phase that needs it:
   and shared text are parsed with size, depth, and time limits. APK, DEX,
   and media parsing runs in the `:parser` isolated process, which has no
   permissions (NFR-SEC-02). Every parser gets a fuzz harness.
+- **Native code (Rust, planned):** Rust is planned only for measured,
+  resource-intensive work (ADR-0008, proposed; NFR-SEC-08). Hostile input
+  is parsed natively only in `:parser`. `unsafe` is confined to the JNI
+  bridge crates, with a safety comment on every block, and every JNI entry
+  catches panics. Aegis's own Rust code does no logging, network I/O, or
+  crypto. Crates are pinned by a committed `Cargo.lock` and checked by
+  cargo-deny and cargo-vet; Rust parsers get fuzz targets, and CodeQL
+  scans Rust once `native/` exists. Native libraries load only from the
+  APK, and intel bundles never carry code
+  ([`docs/06-native-code.md`](docs/06-native-code.md)).
 - **No TLS interception:** Aegis never installs a CA certificate or
   decrypts traffic (ADR-0002).
 - **Nothing leaves the device** except signed bundle downloads and

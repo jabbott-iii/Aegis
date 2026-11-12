@@ -34,6 +34,14 @@ google-services.json
 # Android Profiling
 *.hprof
 
+# Rust (the planned native/ workspace, ADR-0008). Cargo.lock and fuzz
+# corpora (benign inputs only) are committed.
+/native/target/
+/native/fuzz/target/
+/native/fuzz/artifacts/
+# Cargo build output of spike prototypes (S4's Rust arm, S8)
+/spikes/**/target/
+
 # Claude Code personal files (shared config in .claude/ is committed)
 .claude/settings.local.json
 CLAUDE.local.md

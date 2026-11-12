@@ -65,6 +65,24 @@ touch these files.
 - **Processes:** `AegisVpnService` runs with `android:process=":shield"`.
   The parser service uses `android:process=":parser"` and
   `android:isolatedProcess="true"`, and is not exported.
+  - If a Rust workload is admitted (ADR-0008, planned), `:parser` loads
+    only its own library, `libaegis_parser.so`, with `System.loadLibrary`.
+    The main process and `:shield` load no Aegis native library without
+    their own ADR (`docs/06-native-code.md`, "Admission criteria", A5).
+  - If P1.14 hasn't created `:parser`'s host module when P0.10 runs,
+    P0.10's hello-JNI smoke test loads the library from an isolated
+    service declared only in `app`'s androidTest manifest. The first
+    Rust-backed task moves the library to `:parser`'s host module.
+- **Native libraries** (`docs/06-native-code.md`, "Toolchain and build"):
+  - Never set `android:extractNativeLibs`. Libraries stay uncompressed and
+    page-aligned in the APK and load from it directly. P0.10 adds the CI
+    check of their 16 KB alignment (`docs/03-platforms.md`, "Play policy
+    constraints").
+  - Native code adds no permission and no exported component.
+  - A sanitizer (HWASan) variant would need a debuggable build, which the
+    guard hook blocks in production manifests, and a nightly Rust
+    toolchain, which the dated-nightly exception (fuzz and Miri only)
+    doesn't cover. It is a backlog item and needs the owner's approval.
 - **SDK levels come from the version catalog** through the convention
   plugins, never from module manifests.
   - minSdk 29, the owner's choice (`docs/00-overview.md`, "Open decisions"

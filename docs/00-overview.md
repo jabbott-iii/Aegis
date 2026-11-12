@@ -44,6 +44,13 @@ interception (ADR-0002), honest claims, least privilege, and deterministic
 verdicts (ADR-0005). `docs/01-architecture.md` ("Principles") explains
 each.
 
+**Native code:** Kotlin is the default. Rust is planned only for measured,
+resource-intensive work: a workload moves to Rust when a benchmark on the
+reference mid-range device shows that Kotlin misses or nearly misses its
+budget and Rust wins, JNI cost included (ADR-0008, which is `Proposed`;
+`docs/06-native-code.md`, "Admission criteria"). Rust that parses hostile
+input runs only in `:parser`. No Rust exists yet.
+
 **Status:** Phase 0 is in progress. The build, the foundation modules and
 an app shell exist. The shell offers no protection yet. `docs/roadmap.md`
 takes Aegis from an empty repository to a 1.0 release on Google Play, and
@@ -85,6 +92,8 @@ lists most of them as requirements.
 - A cloud backend that stores user data. Static hosting for signed intel
   bundles is in scope (open decision #4).
 - Cloud upload of samples.
+- First-party C or C++ code. Aegis's own native code is Rust only
+  (NFR-SEC-08).
 
 Root-only features, anti-theft, remote wipe and app lock, a remote VPN,
 other platforms, and a user-data backend are revisited after launch. SMS
@@ -95,6 +104,11 @@ Play policy (ADR-0004), through a new or revised ADR that the owner
 approves (`AGENTS.md` rule 2). TLS interception is never revisited: it is a
 non-negotiable (`AGENTS.md` rule 1, ADR-0002), and only a new ADR that the
 owner approves could change that (decided by the owner on 2026-11-11).
+ADR-0008 (`Proposed`) considered first-party C or C++ and rejected it
+because it isn't memory-safe. A third-party crate that compiles C or C++
+through `build.rs` needs the owner's approval (`docs/06-native-code.md`,
+"Layout"). The owner approved one on 2026-11-11, `libfuzzer-sys`, for the
+fuzz workspace only: it never links into a shipped `.so`.
 
 ## Performance budgets
 
@@ -105,7 +119,9 @@ reference mid-range device in `docs/04-quality.md` ("Device matrix"). The
 matrix names a class, not a model: a recent mid-range Pixel or Samsung
 A-series on Android 16 or 17. Phase 7 tunes performance and battery against
 these budgets, and the definition of done checks them on the reference
-device (`AGENTS.md`, "Definition of done for a roadmap task").
+device (`AGENTS.md`, "Definition of done for a roadmap task"). They also
+decide whether a workload may move to Rust (`docs/06-native-code.md`,
+"Admission criteria").
 
 | Budget | Target |
 | :- | :- |
@@ -118,7 +134,7 @@ device (`AGENTS.md`, "Definition of done for a roadmap task").
 | Shield memory | The Shield's steady-state memory is ≤ 60 MB (NFR-PERF-04) |
 | Shield battery | Battery attributable to the Shield is ≤ 2% per day (NFR-BAT-01). The M2 Shield beta exit criterion requires the same on the device matrix |
 | Scheduled scan battery | ≤ 1% per run (NFR-BAT-01) |
-| Download size | ≤ 30 MB per ABI split, including the models (NFR-SIZE-01) |
+| Download size | ≤ 30 MB per ABI split, including the models and native libraries (NFR-SIZE-01) |
 | APK classifier model | ≤ 5 MB and ≤ 50 ms per app (S5 pass criterion) |
 | Scam-text model | ≤ 10 MB and ≤ 30 ms per message (S5 pass criterion) |
 
@@ -135,7 +151,7 @@ Revisit these if any turns out to be wrong.
 - **Network design:** the Shield's local VPN with split routing (ADR-0003)
   is still to be validated by spikes S1, S2 and S3.
 - **Decisions are proposals:** every design decision in these docs stays a
-  proposal until its ADR in `docs/decisions.md` is `Accepted`. All seven
+  proposal until its ADR in `docs/decisions.md` is `Accepted`. All eight
   ADRs are `Proposed`. The owner accepts, revises or rejects each after the
   Phase 0 spikes.
 
@@ -148,7 +164,7 @@ spikes. Phases 5 and 6 can run in parallel if a second contributor joins.
 
 | Phase | Focus | Rough effort | Exit milestone |
 | :- | :- | :- | :- |
-| 0 | Project scaffold, CI, core security plumbing, technical spikes S1–S7 | 3 wks | M0 Foundations ready |
+| 0 | Project scaffold, CI, core security plumbing, technical spikes S1–S8 | 3 wks | M0 Foundations ready |
 | 1 | App inventory, IOC matching, metadata heuristics, scan UX, device audit | 5 wks | M1 (with P2) |
 | 2 | Intel pipeline (CI), bundle format, signing, update client | 3 wks | M1 Scanner alpha |
 | 3 | Local VPN, DNS filter, per-app attribution, link/QR checker, network checks | 5 wks | M2 (with P4) |
@@ -158,11 +174,14 @@ spikes. Phases 5 and 6 can run in parallel if a second contributor joins.
 | 7 | MASVS review, performance and battery work, Play declarations, closed testing | 4 wks | M4 1.0 |
 
 `docs/roadmap.md` shows how the phases and milestones depend on each
-other, and breaks each phase into tasks.
+other, and breaks each phase into tasks. The Phase 0 estimate was made
+before spike S8 and task P0.10 were added with ADR-0008 (2026-11-11).
+P0.10, the native scaffold, starts only when a workload is admitted to
+Rust, so no phase's estimate includes it.
 
 ## Top risks and mitigations
 
-Other docs cite these risks by ID (R1–R12).
+Other docs cite these risks by ID (R1–R13).
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 | :- | :- | :- | :- | :- |
@@ -178,6 +197,7 @@ Other docs cite these risks by ID (R1–R12).
 | R10 | Stalkerware removal escalates risk to a victim | Low | High | Safety flow that warns before removal and links to support (`docs/features/device-security-audit.md`, "Stalkerware safety flow"). Never auto-remove. |
 | R11 | Google's developer-verification requirement affects sideloaded distribution: in effect from Sept 30 2026 in Brazil, Indonesia, Singapore, and Thailand, and expanding globally in 2027 | High (if sideloading) | Med | Register as a verified developer before any non-Play distribution. |
 | R12 | Scope creep from the breadth of the AI threat surface | High | Med | Strict P0/P1 priorities in `docs/requirements.md`. Any new AI feature needs a spec with an explicit statement of its limits. |
+| R13 | Native code (Rust, ADR-0008) brings memory-safety bugs in bridge `unsafe` and in crates, a second supply chain that runs build-time code (`build.rs`, proc-macros), and build complexity: two toolchains, three ABIs, more CI time | Med (if a workload is admitted) | High | Kotlin stays the default, and a workload moves to Rust only on measured evidence (`docs/06-native-code.md`, "Admission criteria"). `unsafe` only in JNI bridge crates, a panic caught at every JNI entry, and hostile input parsed natively only in `:parser`, where a crash is contained (NFR-SEC-08). If the native parser crashes, panics or fails to load, the scanner re-runs the file once with the Kotlin reference, and if the library fails to load, the dashboard shows degraded protection. A committed `Cargo.lock` with `--locked` builds, cargo-deny and cargo-vet (NFR-SEC-07; `docs/02-dependency-policy.md`, "Rust crates"). Fuzzing, Miri, and differential tests against the Kotlin reference. Spike S8 proves the build first, and P0.10 adds the gates before any Rust ships. |
 
 ## Open decisions
 

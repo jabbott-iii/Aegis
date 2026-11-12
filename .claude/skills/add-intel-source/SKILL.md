@@ -42,6 +42,13 @@ tell the user: it is created with `/new-module`.
   time.
 - Normalize to the bundle schema, with provenance on every entry: the
   source ID, the operator, and `fetchedAt`.
+- Bundles carry data only, never native code, WASM, scripts or other
+  executables (ADR-0006's data-only bundles). Play's Device and Network
+  Abuse policy separately forbids downloading executable code, such as
+  dex, JAR or `.so` files, from outside Play; the WASM and script ban is
+  Aegis's own rule. If a source offers code, such as a script or a
+  compiled matcher, take only its data, or stop and tell the user. Rust
+  never reads bundle files; that would need its own decision (ADR-0008).
 - Add golden-file tests built from a small, **redistributable** excerpt of
   the source format. If redistribution isn't allowed, use synthetic data
   in the same shape.

@@ -21,6 +21,8 @@
 - **Setup:** <devices, OS versions, builds, network conditions>
 - **Procedure:** <numbered steps that someone else could repeat>
 - **Measurements:** <what is measured, with which tool, and how many runs>
+- **Native code (S4's Rust arm, S8):** <the Rust toolchain, NDK and target
+  versions, and the build profile; delete this line for other spikes>
 
 ## Results
 
@@ -29,7 +31,11 @@
 | | | | | | | |
 
 Raw logs and traces: <path or attachment reference>. Keep large binaries
-out of the repo.
+out of the repo. For native code, record peak memory including native
+allocations, not the Java heap alone. Use the same metric for both
+implementations and name it (for example PSS from `dumpsys meminfo`, or
+memcg anonymous memory plus swap); S4 proposes the metric for
+NFR-PERF-04. Also record the `.so` size per ABI.
 
 ## Outcome
 

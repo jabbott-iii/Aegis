@@ -24,6 +24,14 @@ or overstate protection. The specs are
   forward DNS unfiltered and post the persistent "Shield degraded"
   notification (FR-NET-09). An unreachable upstream gets SERVFAIL, never a
   silent drop.
+- **Kotlin only.** DNS parsing, domain matching, answer synthesis, and
+  RST/ICMP synthesis stay in Kotlin (ADR-0008; `docs/06-native-code.md`,
+  "Candidate workloads").
+  - No Rust in `:shield` without its own ADR. A native crash there takes
+    the Shield down instead of being contained, so that ADR needs S1
+    numbers showing that matching, not network I/O, dominates NFR-PERF-02,
+    plus proof that a native crash or load failure can't break fail-open
+    (FR-NET-09).
 - **Blocked prefixes:** answer TCP SYN with a synthesized RST and other
   packets with ICMP/ICMPv6 unreachable (admin-prohibited). Checksums must
   be correct and unit-tested.

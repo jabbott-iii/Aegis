@@ -32,6 +32,18 @@ recommendation and a deep link to the relevant setting (FR-AUD-01 to
 FR-AUD-03). Play Integrity and Play Protect verdicts (FR-AUD-04, P2) need a
 backend (`docs/00-overview.md`, "Open decisions" #4).
 
+## Degraded scanning
+
+If a Rust parser ships (ADR-0008, *Proposed*) and its native code fails,
+the scanner re-runs the file once with the Kotlin reference implementation
+(`engine-scanner.md`, "Verdict aggregation"). When `libaegis_parser.so`
+fails to load, so that every file takes the Kotlin path, the dashboard's
+Scanner status shows degraded protection, an honest status, instead of a
+silent *Unscannable* (decided by the owner on 2026-11-11;
+`docs/06-native-code.md`, "Safety rules"). A one-off `:parser` death whose
+Kotlin re-run succeeds isn't degraded protection. The status copy follows
+the honest-claims rule ("Rules for every screen").
+
 ## Screens without a module yet
 
 The specs name these screens but don't say which module holds them:
@@ -51,7 +63,15 @@ The specs name these screens but don't say which module holds them:
 - **"Report a false positive"** (FR-UX-05), which produces a local report
   the user can choose to send. Nothing is uploaded automatically.
 - **Open-source licenses** (Phase 7), generated from licensee's
-  `artifacts.json`.
+  `artifacts.json`. Licensee sees only Gradle artifacts, so if Rust code
+  ships (ADR-0008, planned), the notices for crates linked into a `.so`
+  come from a Cargo-side notices generator. The toolchain code linked into
+  it, the Rust standard library and the NDK's LLVM runtime (libunwind and
+  compiler-rt builtins), is a toolchain exception that cargo-deny can't
+  see, so its notices come from the toolchain's `COPYRIGHT-library` file
+  and the NDK's notices (decided by the owner on 2026-11-11). All of them
+  merge into the same screen (P7.4; `docs/02-dependency-policy.md`, "Rust
+  crates").
 
 ## Rules for every screen
 

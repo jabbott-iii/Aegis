@@ -26,9 +26,10 @@ number, with a dated note saying what changed (decided by the owner on
 - **Alternatives considered:** <each option — why it was not chosen>
 ```
 
-Status: all seven ADRs are `Proposed`. The owner chose the application ID
-`io.github.jabbottiii.aegis` and minSdk 29 on 2026-11-01 (ADR-0007), but
-has not accepted that ADR. Keep this index in step with the records below.
+Status: all eight ADRs are `Proposed`. The owner chose the application ID
+`io.github.jabbottiii.aegis` and minSdk 29 on 2026-11-01 (ADR-0007), and
+settled six questions in ADR-0008 on 2026-11-11, but has accepted
+neither ADR. Keep this index in step with the records below.
 
 | ADR | Title | Status |
 | :- | :- | :- |
@@ -39,6 +40,7 @@ has not accepted that ADR. Keep this index in step with the records below.
 | ADR-0005 | LLMs excluded from the verdict path | Proposed |
 | ADR-0006 | Signed, versioned threat-intel bundles with delegated signing | Proposed |
 | ADR-0007 | Platform and build baseline (application ID, SDK levels, toolchain) | Proposed |
+| ADR-0008 | Rust for measured, resource-intensive native code | Proposed (validate in S4 and S8) |
 
 ---
 
@@ -316,7 +318,7 @@ has not accepted that ADR. Keep this index in step with the records below.
 - **Related:** NFR-COMP-01, NFR-SEC-07, `docs/00-overview.md` ("Open
   decisions" #5), `docs/permissions-and-policy.md` ("Target SDK and
   platform"), `CONTRIBUTING.md` ("Development setup"),
-  `docs/03-platforms.md` ("Toolchain")
+  `docs/03-platforms.md` ("Toolchain"), ADR-0008
 - **Context:** The Phase 0 scaffold has to fix several values that are
   expensive or impossible to change later:
   - **Application ID:** once an app is uploaded to Google Play, its
@@ -365,10 +367,19 @@ has not accepted that ADR. Keep this index in step with the records below.
      convention plugins in `build-logic/`. Every version lives in
      `gradle/libs.versions.toml`. **Strict SHA-256 dependency
      verification** applies to every build, and repository content filters
-     limit each repository to the groups it must serve.
+     limit each repository to the groups it must serve. ADR-0008 makes one
+     exception for Rust, if it is accepted: crate versions live in
+     `native/Cargo.toml`, the Rust toolchain in `native/rust-toolchain.toml`,
+     and the committed `native/Cargo.lock`, used with `--locked`, stands in
+     for dependency verification. The NDK version stays in the catalog
+     (ADR-0008, Decision item 7). The owner added this note on 2026-11-12,
+     while both ADRs were Proposed.
   5. Versions are the latest stable releases at scaffold time. Tools stay
      on stable releases: no alpha toolchain until it is needed and
-     reviewed.
+     reviewed. ADR-0008 makes one exception, if it is accepted: a pinned,
+     dated nightly Rust toolchain runs only the CI fuzz and Miri jobs, never
+     a build that ships (ADR-0008, Decision item 9). The owner added this
+     note on 2026-11-12, while both ADRs were Proposed.
 - **Consequences:**
   - Per-app VPN attribution is available on every supported device.
     Android 10 and 11 still need their compatibility branches, and CI runs
@@ -408,3 +419,266 @@ has not accepted that ADR. Keep this index in step with the records below.
     reviews.
   - **`org.jetbrains.kotlin.android` with `android.builtInKotlin=false`:**
     rejected. AGP 9 deprecates that path.
+
+## ADR-0008 — Rust for measured, resource-intensive native code
+
+- **Status:** Proposed (validate with spikes S4 and S8)
+- **Date:** 2026-11-11
+- **Related:** NFR-PERF-01, NFR-PERF-02, NFR-PERF-04, NFR-SIZE-01,
+  NFR-COMP-02, NFR-SEC-02, NFR-SEC-07, NFR-SEC-08, NFR-MAINT-01,
+  FR-SCAN-02, ADR-0002, ADR-0003, ADR-0005, ADR-0006, ADR-0007, spikes S4
+  and S8 (`docs/roadmap.md`, "Technical spikes"),
+  `docs/06-native-code.md`
+- **Context:**
+  - Kotlin on ART is the default, and much of Aegis's heavy work already
+    runs in native platform code: SHA-256 through `MessageDigest`
+    (Conscrypt, on BoringSSL), inflate through `java.util.zip.Inflater`
+    (zlib), image decoding, and LiteRT.
+  - Some workloads may still miss their budgets: FR-SCAN-02, S4's pass
+    criteria (a p95 scan of a 100 MB APK in 10 s or less, peak memory
+    150 MB or less), NFR-PERF-01 and NFR-PERF-04. The main candidate is
+    DEX, binary XML and ELF parsing in `:parser` (P6.1). Nothing has been
+    measured yet, and we found no current benchmark that compares Kotlin
+    and native code for these parsers, so the case has to rest on Aegis's
+    own measurements.
+  - Android's NDK memory-debugging guide calls Java and Kotlin the
+    officially supported memory-safe languages and Rust the best choice
+    for memory-safe native code. C and C++ have no memory safety.
+  - Every JNI crossing costs time, and Android's JNI tips rank minimizing
+    marshalling first. A native win only counts when it is measured end to
+    end, through the Kotlin entry point.
+  - Native code brings risks Kotlin doesn't:
+    - memory-safety bugs in `unsafe` code and in dependencies
+    - aborts that `catch_unwind` can't catch: allocation failure and stack
+      overflow
+    - panic text that can reach the abort message and tombstones under
+      `panic = "abort"` (`AGENTS.md` rule 8)
+    - build-time code execution from `build.rs` scripts and proc-macros
+    - a second supply chain that Gradle's dependency verification and
+      licensee don't see
+  - Where the code runs decides what a crash costs. In the main process a
+    native crash is an app crash; in `:shield` it is a Shield outage that
+    has to fail open (FR-NET-09, `AGENTS.md` rule 9). In `:parser`
+    (NFR-SEC-02) it is contained, and the scanner can retry the file in a
+    fresh `:parser`.
+  - Platform and Play: Play requires apps targeting API 35 or higher to
+    support 16 KB page sizes on 64-bit devices, and Aegis targets API 37.
+    Play's Device and Network Abuse policy forbids downloading executable
+    code from outside Play. NFR-COMP-02 fixes the ABIs.
+  - Tooling: AGP 9 hides the old Android Gradle DSL types that Mozilla's
+    Rust Gradle plugin builds on. UniFFI is MPL-2.0, outside the license
+    allowlist. cargo-fuzz and Miri need a nightly compiler, while ADR-0007
+    keeps tools on stable releases. Cargo's lock file, not Gradle, pins
+    crates.
+- **Decision:** the full rules are in `docs/06-native-code.md`; this is
+  the checkable summary. Nothing is built until a workload is admitted:
+  then P0.10 builds the scaffold.
+  1. **Measured admission, one ADR** (decided by the owner on
+     2026-11-11). Kotlin stays the default. A workload moves to Rust only
+     when all of A1–A6 hold (`docs/06-native-code.md`, "Admission
+     criteria"):
+     - A1: a named budget or pass criterion that the optimized Kotlin
+       version misses, or uses at least 20% of, measured on the reference
+       mid-range device with a non-debuggable R8 build.
+     - A2: the hot part isn't already native platform code, and an
+       optimized Kotlin version was measured first.
+     - A3: a Rust prototype wins on the same corpus through the same
+       Kotlin entry point, JNI costs included. Proposed thresholds, which
+       the owner confirms when accepting this ADR: at least 1.5× faster,
+       or at least 25% lower peak memory, end to end.
+     - A4: the bridge shape in item 4. A5: the placement in item 2.
+     - A6: differential tests against the Kotlin implementation, fuzz
+       harnesses on both sides of the boundary, and reviews by
+       `security-reviewer` (and `detection-quality-reviewer` when it
+       affects detection).
+
+     The evidence goes in the roadmap task's `Note:` lines and the PR.
+     There is no new ADR per workload.
+  2. **Placement.** Rust that touches hostile input runs only in
+     `:parser`. Rust in the main process or in `:shield` needs its own
+     ADR, plus proof that a native crash can't break fail-open.
+  3. **Layout** (`docs/06-native-code.md`, "Layout").
+     - One Cargo workspace, `native/`, which isn't a Gradle module.
+     - Core crates (`native/crates/<name>`) forbid `unsafe`, don't depend
+       on `jni`, and do no I/O.
+     - Bridge crates (`native/jni/<process>`) are `cdylib`s, one per
+       process that loads native code (`native/jni/parser` builds
+       `libaegis_parser.so`), and are the only crates that may use
+       `unsafe` or `jni`.
+     - The Kotlin interface and the Kotlin reference implementation stay
+       in the pure module. `external fun`, `System.loadLibrary` and the
+       result decoder live in the Android adapter module that hosts the
+       process. The six pure modules stay pure.
+     - No first-party C or C++. A crate that compiles C or C++ in its
+       `build.rs` needs the owner's approval. The one approved so far is
+       `libfuzzer-sys`, for fuzzing only (item 9).
+  4. **JNI bridge** (`docs/06-native-code.md`, "JNI bridge").
+     - Hand-written JNI with the `jni` crate. Natives are registered in
+       `JNI_OnLoad`, the only exported symbol. No UniFFI, JNA,
+       `@FastNative` or `@CriticalNative`.
+     - One coarse, synchronous call per job. No callbacks into Java, and
+       no Rust threads attached to the JVM.
+     - Input is a borrowed file descriptor read with `pread` into bounded
+       buffers, never `mmap`, or a `byte[]` region. Text crosses as UTF-8
+       bytes.
+     - Every call takes limits, a time budget (the remaining nanoseconds,
+       from which Rust computes a monotonic deadline) and a cancel handle.
+     - Output is one versioned, length-prefixed `byte[]`. The Kotlin JNI
+       adapter decodes it with limits inside `:parser` into the existing
+       plain feature structs, and only those structs cross AIDL. The main
+       process validates every AIDL result from `:parser` with limits, and
+       that validation is the parser at the `:parser` boundary. The decoder
+       and the validation each have a Jazzer harness.
+     - Errors are status codes that Kotlin maps to
+       `ParseResult.Rejected(reason)`. A caught panic first gets the
+       one-time Kotlin re-run of item 10.
+  5. **Safety** (`docs/06-native-code.md`, "Safety rules").
+     - `unsafe_code = "forbid"` outside bridge crates, and a `// SAFETY:`
+       comment on every `unsafe` block.
+     - Clippy denies `unwrap_used`, `expect_used`, `panic` and the other
+       lints listed there, with `-D warnings` as the gate. The one
+       documented exception: each `build.rs` allows `print_stdout`, because
+       `println!` is Cargo's only channel for its `cargo:` instructions.
+     - `panic = "unwind"` in every profile, and `catch_unwind` at every
+       JNI entry point.
+     - No input data in panic, `assert!`, `expect` or `unwrap` messages.
+     - Size checks and `try_reserve` before allocating, bounded depth, and
+       `overflow-checks = true`.
+     - Deterministic output (ADR-0005): no `HashMap` order in results, and
+       no floating point in verdict thresholds unless it is bit-identical
+       across the ABIs.
+     - No `target-cpu=native`. No network I/O, crypto, hashing or
+       telemetry crates.
+     - No logging: Rust returns event codes and counts, and Kotlin logs
+       them through the `core:common` facade.
+     - Libraries load only through `System.loadLibrary` from the APK.
+       Intel bundles carry data only, never native code (ADR-0006), and
+       Rust doesn't read them.
+  6. **Toolchain and build** (`docs/06-native-code.md`, "Toolchain and
+     build").
+     - An exact stable Rust in `native/rust-toolchain.toml`, edition 2024;
+       P0.10 picks the pin.
+     - An exact NDK in `gradle/libs.versions.toml`, read only by the
+       convention plugins. Proposed: r30 LTS, `30.0.16248370`; S8
+       confirms it.
+     - An in-repo convention plugin, `aegis.android.rust`, runs
+       `cargo build --locked` with the pinned NDK, caps Cargo jobs, builds
+       the ABIs one at a time, and feeds AGP's `jniLibs`. It turns off
+       rustup's auto-install (`RUSTUP_AUTO_INSTALL=0`), so a Gradle build
+       never downloads a toolchain. No third-party Rust Gradle plugin.
+     - Every library is built for all three NFR-COMP-02 ABIs, with 16 KB
+       page alignment (armeabi-v7a passes explicit page-size flags, since
+       the NDK's 16 KB default covers only 64-bit ABIs), a build ID and a
+       SONAME. AGP strips it, and the AAB carries its native debug
+       symbols. A keep rule (or `@Keep`) stops R8 from removing the
+       JNI-backed class's native methods.
+     - Host tools install with `cargo install --locked <tool>@<version>`,
+       or in CI through a SHA-pinned action that verifies checksums. Never
+       `curl … | sh`, and never from inside the Gradle build.
+     - Native code adds no permission and no exported component.
+  7. **Supply chain** (NFR-SEC-07; `docs/02-dependency-policy.md`, "Rust
+     crates").
+     - An exception to ADR-0007's "every version lives in
+       `gradle/libs.versions.toml`": Rust versions live in `native/`
+       files, the toolchain in `native/rust-toolchain.toml`, and crates in
+       `[workspace.dependencies]` with exact pins. The committed
+       `native/Cargo.lock`, with `--locked` on every cargo command that
+       resolves dependencies, is the counterpart of dependency
+       verification. The NDK version stays in the catalog.
+     - Crates come from crates.io only. cargo-deny enforces licenses,
+       bans, advisories and sources, and cargo-vet records audits.
+     - **Build-only Unicode-3.0** (decided by the owner on 2026-11-11):
+       crates linked into a shipped `.so` use the existing allowlist
+       (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause). Build-time-only
+       crates (proc-macros and build-dependencies) may also use
+       Unicode-3.0. cargo-deny's `allow` stays exactly that allowlist, and
+       each build-only crate that needs Unicode-3.0 gets a per-crate
+       exception, with a CI check that no excepted crate is linked into a
+       shipped `.so`: cargo-deny alone can't tell the two kinds apart.
+     - **Toolchain exception** (decided by the owner on 2026-11-11): the
+       Rust standard library (its Unicode tables are Unicode-3.0, per the
+       toolchain's `COPYRIGHT-library` file) and the NDK's LLVM runtime
+       that is statically linked into a `.so` (libunwind and the
+       compiler-rt builtins, Apache-2.0 WITH LLVM-exception) are a
+       documented exception that cargo-deny can't see. They are
+       re-checked by hand on every Rust or NDK bump, and their notices go
+       in the open-source licenses screen (P7.4).
+  8. **Gates** (`docs/06-native-code.md`, "Gates"). From P0.10, every PR
+     runs `cargo fmt`, `cargo clippy` with `-D warnings`, the host tests
+     (the core crates also on a 32-bit target), at least 80% line coverage
+     on core crates (cargo-llvm-cov), `cargo deny`, `cargo vet`, a stable
+     fuzz smoke test, the native packaging checks, and CodeQL for Rust.
+  9. **Dated nightly for CI fuzzing and Miri** (decided by the owner on
+     2026-11-11). A pinned, dated nightly toolchain runs only the fuzz and
+     Miri jobs, never a build that ships. A short stable fuzz smoke test
+     runs on every PR, and the nightly runs longer on a schedule. This is
+     an exception to ADR-0007's rule that tools stay on stable releases.
+     `libfuzzer-sys` is approved for the fuzz workspace only (decided by
+     the owner on 2026-11-11): its `build.rs` compiles libFuzzer's C++
+     sources, it is never linked into a shipped `.so`, and
+     `native/fuzz/deny.toml` allows its NCSA license for fuzz-only crates.
+  10. **Kotlin fallback when native code fails** (decided by the owner on
+      2026-11-11). When `:parser` dies during a native call, or
+      `libaegis_parser.so` fails to load (`UnsatisfiedLinkError`, a missing
+      ABI, a `dlopen` failure), the scanner re-runs that file once with the
+      Kotlin reference implementation in a fresh `:parser`. A caught panic,
+      where `:parser` survives and the bridge returns its status code, gets
+      the same one-time re-run in a fresh `:parser`, and maps to a
+      `RejectReason` only if that re-run also fails. So the Kotlin reference
+      ships in release builds, with the keep rules it needs. A load failure is
+      logged once, as an event code, through the `core:common` facade. When
+      the library fails to load, every file takes the Kotlin path and the
+      dashboard shows degraded protection; a one-off `:parser` death whose
+      re-run succeeds isn't degraded protection. Verdict rules don't change: a
+      native crash adds no signal of its own, and if the Kotlin re-run also
+      fails, the file is *Unscannable* and the existing verdict rules apply,
+      including the rule that makes an *Unscannable* sideloaded app
+      *Suspicious*.
+- **Consequences:**
+  - **Easier:** a measured hot path that Kotlin can't bring within budget
+    has a route, with memory safety outside the bridge crates. Native code
+    that parses hostile input stays in the isolated process.
+  - **Harder:**
+    - Two languages and two toolchains, and more CI time: once `native/`
+      exists, every CI job that assembles the app installs Rust and the
+      NDK.
+    - A native crash and memory-safety surface inside `:parser`, in the
+      bridge crates and the dependencies.
+    - Both implementations ship. The Kotlin reference stays in release
+      builds as the fallback (item 10), so it is maintained, tested and
+      kept by R8 alongside the Rust one.
+    - A larger APK per ABI. Each `.so` counts toward NFR-SIZE-01, and S8
+      measures it.
+    - Build-time code execution from `build.rs` scripts and proc-macros,
+      on developer machines and in CI.
+    - Kover and licensee don't see Rust, so cargo-llvm-cov and cargo-deny
+      stand in.
+    - The owner's 15 GB machine needs capped Cargo jobs beside Gradle and
+      the emulator.
+  - **Accepted risk:** memory-safety bugs in bridge `unsafe` or in
+    dependencies, contained by `:parser`'s isolation and reduced by
+    fuzzing, Miri and review. No PAC/BTI or CFI hardening is claimed for Rust
+    libraries on stable Rust.
+  - **Follow-up:** S8 (build integration) and S4's Rust arm. P0.10 starts
+    only when a task's admission evidence selects Rust. When the owner
+    accepts this ADR, they may promote parts of it to a non-negotiable
+    rule in `AGENTS.md`.
+- **Alternatives considered:**
+  - **Kotlin only** (the status quo): the simplest, with one toolchain,
+    but no route for a hot path that misses its budget after the Kotlin
+    version is optimized.
+  - **C or C++ with CMake:** the NDK's usual path, but no memory safety
+    for code that parses hostile input. Rejected.
+  - **Rust with UniFFI:** generated bindings, but MPL-2.0 is off the
+    allowlist. Its Kotlin bindings add JNA, which cost about 2–3 µs per
+    call in one desktop benchmark (not measured on Android), and its JNI
+    backend is experimental.
+  - **A third-party Rust Gradle plugin:**
+    - Mozilla's rust-android-gradle uses AGP APIs that AGP 9 hides.
+    - MatrixDev's plugin can run `curl https://sh.rustup.rs | sh` inside
+      the build.
+    - Gobley is MPL-2.0.
+  - **Rust everywhere by default:** rejected. Most heavy work is already
+    native on Android: SHA-256 through Conscrypt and BoringSSL, inflate
+    through zlib, image decoding, and LiteRT. The gain would be small and
+    the risk real.

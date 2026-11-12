@@ -5,8 +5,11 @@ and the foundation modules (`app`, `core:common`, `core:data`, `core:model`,
 `core:security`, `core:ui`, `testing:common`) exist, including encrypted
 Room and the settings DataStore. The app is a shell with no protection yet.
 CI and CodeQL pass on GitHub for `main` (2026-11-08; `README.md`,
-"Status"). Still to do in Phase 0: spikes S1–S7, and accepting or
-rejecting the ADRs (all seven are *Proposed*; only the user accepts one).
+"Status"). Still to do in Phase 0: spikes S1–S8, and accepting or
+rejecting the ADRs (all eight are *Proposed*; only the user accepts one).
+There is no Rust code yet: ADR-0008 would allow Rust for measured,
+resource-intensive work, and the `native/` workspace and its gates are
+planned for P0.10, which starts only when a workload is admitted.
 `docs/roadmap.md` ticks each task once it is done and verified. The next
 task is the first unticked one whose dependencies are all ticked. This
 document also describes modules and commands that don't exist yet: check
@@ -27,7 +30,10 @@ before assuming.
   `VpnService` that filters DNS (ADR-0002, ADR-0003).
 - **Platform:** Kotlin, Jetpack Compose, Material 3. minSdk 29, compileSdk
   and targetSdk 37 (ADR-0007). Built with AGP 9.5 (built-in Kotlin), Gradle
-  9.8.2, and a JDK 21 daemon (`docs/03-platforms.md`).
+  9.8.2, and a JDK 21 daemon (`docs/03-platforms.md`). Kotlin stays the
+  default. Rust is planned only for measured, resource-intensive native
+  code, such as DEX parsing in `:parser` if spike S4 and the admission
+  criteria select it (ADR-0008, *Proposed*; `docs/06-native-code.md`).
 - **Out of scope for 1.0:** root-only features, TLS interception,
   anti-theft, remote wipe, app lock, VPN to a remote server, call
   recording, iOS, Wear OS, TV, enterprise MDM, and a cloud backend that
@@ -41,7 +47,7 @@ decisions the docs already make.
 | If you are touching… | Read first |
 | :- | :- |
 | Anything | `docs/00-overview.md` (scope, risks, open decisions), then `docs/01-architecture.md` |
-| A phase, roadmap task, or spike (S1–S7) | `docs/roadmap.md` |
+| A phase, roadmap task, or spike (S1–S8) | `docs/roadmap.md` |
 | A requirement (FR-*, NFR-*) or its priority | `docs/requirements.md` |
 | Modules, processes, flows, the data model, the stack | `docs/01-architecture.md` |
 | Feature behavior and acceptance criteria | `docs/features/*.md` |
@@ -58,6 +64,7 @@ decisions the docs already make.
 | `ai/guard` | `docs/subsystems/ai-guard.md`, `docs/features/ai-threat-defense.md` |
 | `feature/*` | `docs/subsystems/features.md` |
 | `testing/*` | `docs/subsystems/testing.md` |
+| `native/` (Rust crates, JNI bridges, Cargo files), or any plan to write Rust | `docs/06-native-code.md`, plus `docs/02-dependency-policy.md` ("Rust crates") for a new crate |
 | Gradle files, `build-logic/`, a new dependency | `docs/02-dependency-policy.md`, `docs/01-architecture.md` ("Convention plugins") |
 | SDK levels, the toolchain, API-level or OEM behavior | `docs/03-platforms.md` |
 | Manifests, permissions, Play policy, disclosures | `docs/permissions-and-policy.md` |
@@ -71,8 +78,8 @@ decisions the docs already make.
 ## Non-negotiable rules
 
 Rules 1–13 each come from an ADR, a requirement, or a spec. Changing one
-requires a new or revised ADR **and** the user's explicit approval. Rules 14–17 govern how you
-work.
+requires a new or revised ADR **and** the user's explicit approval. Rules
+14–17 govern how you work.
 
 1. **No TLS interception.** No CA installation, no decryption, and no HTTP
    payload or user-agent inspection (ADR-0002).
@@ -142,6 +149,27 @@ work.
 - **`checkModuleGraph` enforces the module rules** in CI, transitive
   dependencies included. The Keystore rule and the bundle network I/O rule
   are reviewed by hand.
+- **Rust is planned, not built** (ADR-0008, *Proposed*;
+  `docs/06-native-code.md`). A workload moves to Rust only when it meets
+  the admission criteria (`docs/06-native-code.md`, "Admission criteria").
+  - All Rust except spike prototypes lives under `native/`: one main Cargo
+    workspace, plus `native/fuzz/`, the fuzz targets' own workspace root
+    (its own `[workspace.dependencies]`, `Cargo.lock`, and dated-nightly
+    `rust-toolchain.toml`). Neither is a Gradle module. The Android build
+    calls Cargo through the planned `aegis.android.rust` convention plugin.
+  - Core crates (`native/crates/<name>`) forbid `unsafe`. Only the bridge
+    crates (`native/jni/<process>`, one `.so` per process, such as
+    `libaegis_parser.so` for `:parser`) use `unsafe` and the `jni` crate.
+  - Rust that touches hostile input runs only in `:parser`. Rust in the
+    main process or in `:shield` needs its own ADR.
+  - The six pure modules stay pure: they hold the Kotlin interface and the
+    Kotlin reference implementation, never `external fun` or
+    `System.loadLibrary`. The JNI-backed implementation lives in the
+    Android adapter module that hosts the process. The Kotlin reference
+    also ships in release builds, as the fallback when native code fails
+    (`docs/06-native-code.md`, "Safety rules").
+  - No first-party C or C++. `checkModuleGraph` can't see Cargo, so
+    cargo-deny and clippy enforce the Rust side once P0.10 sets them up.
 - **Path-scoped rules** in `.claude/rules/` add detail for each area. Claude
   Code loads them automatically when you touch matching files; `CLAUDE.md`
   lists which files each one covers.
@@ -160,7 +188,7 @@ phase starts (Claude Code: `/new-module`).
 | `core/data` | `:core:data` | Encrypted Room databases, DataStore, repositories | Built in Phase 0: the SQLCipher and Room factory and the settings DataStore. `app.db`'s entities arrive with Phase 1. |
 | `core/security` | `:core:security` | Keystore, Tink wrappers, signature verification, integrity self-check | Built in Phase 0: Keystore-wrapped per-database secrets. Signature verification and the integrity self-check aren't built yet. |
 | `core/ui` | `:core:ui` | Design system: theme, status components, icons, previews | Built in Phase 0 |
-| `engine/apk` | `:engine:apk` | APK, ZIP, binary XML, and DEX parsing (runs in `:parser`). Pure JVM | Not built: the ZIP layer in Phase 1 (P1.14), the rest in Phase 6 (P6.1), after spike S4 |
+| `engine/apk` | `:engine:apk` | APK, ZIP, binary XML, and DEX parsing (runs in `:parser`). Pure JVM | Not built: the ZIP layer in Phase 1 (P1.14), the rest in Phase 6 (P6.1), after spike S4 (which also measures a Rust arm, ADR-0008) |
 | `engine/signatures` | `:engine:signatures` | Hash, package and certificate, and certificate IOC matching. Pure JVM | Not built: Phase 1 |
 | `engine/heuristics` | `:engine:heuristics` | Declarative rules engine; the rules ship in the intel bundle. Pure JVM | Not built: Phase 1 (metadata heuristics v1) and Phase 6 (the rules engine) |
 | `engine/ml` | `:engine:ml` | LiteRT model wrapper and feature vectors | Not built: Phase 6, after spike S5 |
@@ -179,6 +207,7 @@ phase starts (Claude Code: `/new-module`).
 | `tools/intel-pipeline` | `:tools:intel-pipeline` | JVM CLI run in CI: fetch → normalize → validate → compile → sign | Not built: Phase 2 |
 | `testing/common` | `:testing:common` | Fakes, test dispatchers, fixtures loader | Built in Phase 0: test dispatchers, `MutableClock`, `RecordingLogSink`. The fixtures loader isn't built yet. |
 | `testing/fixtures` | `:testing:fixtures` (planned; the per-fixture layout isn't decided) | Benign fixture APKs that emulate risky profiles (never real malware) | Not built: Phase 1, since M1's exit needs the fixture apps |
+| `native/` | None: a Cargo workspace, not a Gradle module | Rust core crates, JNI bridge crates (one `.so` per process), fuzz targets, and the Cargo supply-chain files (ADR-0008; `docs/06-native-code.md`, "Layout") | Not built: P0.10, started when a workload is admitted |
 
 ## Commands
 
@@ -200,9 +229,17 @@ what actually runs.
 | `./gradlew ktlintFormat` | Auto-fixes formatting |
 
 - **CodeQL** (`codeql.yml`) runs only in CI.
-- **Not available yet:** short Jazzer fuzz runs start with the first parser
-  (Phase 1), and `tools/intel-pipeline` tests start with the pipeline
-  (Phase 2).
+- **Not available yet:**
+  - Short Jazzer fuzz runs start with the first parser (Phase 1).
+  - `tools/intel-pipeline` tests start with the pipeline (Phase 2).
+  - The Rust gates start with P0.10, once `native/` exists
+    (`docs/06-native-code.md`, "Gates"): `cargo fmt --all --check`,
+    `cargo clippy --locked --workspace --all-targets -- -D warnings`,
+    `cargo test --locked --workspace` (the core crates also on a 32-bit
+    target), `cargo llvm-cov --locked` with `--fail-under-lines 80` on the
+    core crates, `cargo deny --locked check` and `cargo vet --locked` (on
+    `native/fuzz/` too), a fuzz smoke run, and the native packaging
+    checks. Until then, no command needs rustup.
 - **detekt:** CI's plain `detekt` has no type resolution, so don't rely on
   type-resolved detekt rules. `checkSourceRules` covers the critical ones.
 - **JDK 21:** the Gradle daemon runs on JDK 21
@@ -215,7 +252,10 @@ what actually runs.
 - **Dependency verification is strict,** and it applies to every Gradle
   run. After any dependency change, regenerate
   `gradle/verification-metadata.xml` and review its diff
-  (`docs/02-dependency-policy.md`, "Dependency verification").
+  (`docs/02-dependency-policy.md`, "Dependency verification"). It doesn't
+  cover Cargo: once `native/` exists, the committed `native/Cargo.lock`
+  and `--locked` cargo commands are the counterpart
+  (`docs/02-dependency-policy.md`, "Rust crates").
 
 ## Conventions
 
@@ -236,8 +276,26 @@ what actually runs.
   every screen state has a preview.
 - **Strings:** everything user-visible goes in resources. Security-claim
   copy is reviewed against the "honest claims" rule (rule 10).
-- **Dependencies:** all of them go in `gradle/libs.versions.toml`, with no
-  inline versions.
+- **Dependencies:** every Gradle dependency goes in
+  `gradle/libs.versions.toml`, with no inline versions. Rust crates go in
+  a Cargo workspace root's `[workspace.dependencies]` (next bullet).
+- **Rust (planned, ADR-0008):** edition 2024, rustfmt with
+  `style_edition = "2024"`, and clippy with the lints set once in
+  `[workspace.lints]`, with `-D warnings` as the gate. Crates are declared
+  only in the `[workspace.dependencies]` of a workspace root
+  (`native/Cargo.toml`, or `native/fuzz/Cargo.toml` for fuzz targets),
+  with exact `=x.y.z` versions; member crates write `{ workspace = true }`.
+  `unsafe` only in bridge crates, with a `// SAFETY:` comment on every
+  block. No logging, network I/O, or crypto in Rust
+  (`docs/06-native-code.md`, "Safety rules"). Cargo files in `native/` and
+  `spikes/` set no `[patch]`, `[replace]`, `[source]` replacement,
+  `paths`, `[build] rustc`, `rustdoc`, `rustc-wrapper`, or
+  `rustc-workspace-wrapper`, `[target.<triple>] runner`, registry
+  credential provider (`[registry] global-credential-providers` or
+  `[credential-alias]`), top-level `include`, or `[env]`, and no
+  `rust-toolchain.toml` sets `path` (`docs/02-dependency-policy.md`,
+  "Rust crates"). `[target.<triple>] linker` stays allowed. The
+  repository root has no `.cargo/config.toml` or `rust-toolchain.toml`.
 - **Commits and branches:** Conventional Commits (`feat(shield): …`).
   Branches: `feat/…`, `fix/…`, `docs/…`, `spike/S<n>-…`.
 - **Package and applicationId:** `io.github.jabbottiii.aegis` (chosen
@@ -258,19 +316,29 @@ what actually runs.
 2. **Check the gates.** Some work waits on a spike: for example, AI Crawler
    Shield copy waits on S3, route caps wait on S2, and the foreground-service
    type waits on S1. Some work waits on another module or on an open
-   decision (`docs/00-overview.md`, "Open decisions"). If a gate is open,
-   stop and report what is blocking.
-3. **Test first** for engine logic. Every parser gets a fuzz harness.
+   decision (`docs/00-overview.md`, "Open decisions"). Rust waits on the
+   admission criteria (`docs/06-native-code.md`, "Admission criteria"):
+   check them before writing Rust for a workload, and write the code in
+   Kotlin unless all of them hold. The criteria don't apply to spike code
+   (S8, and S4's Rust arm) or to P0.10's hello-JNI scaffold. If a gate is
+   open, stop and report what is blocking.
+3. **Test first** for engine logic. Every parser gets a fuzz harness, Rust
+   parsers too: a cargo-fuzz target (plus the stable corpus-replay test) on
+   the Rust side, a Jazzer harness for the Kotlin decoder in `:parser`'s JNI
+   adapter, and a Jazzer harness for the main process's validation of
+   `:parser`'s AIDL results (the `:parser` boundary).
 4. **Make the smallest complete change.** No unrelated refactors, renames,
    or dependency bumps.
 5. **Update docs in the same change:** the spec, plus
    `docs/permissions-and-policy.md`, `docs/privacy.md`, or
    `docs/threat-model.md` whenever its review triggers apply. Record new
    decisions in `docs/decisions.md`.
-6. **Get a review** of security-sensitive changes; of manifest, permission,
-   data-flow, or UI-claim changes for policy and privacy; and of rule,
-   model, IOC, or verdict changes for detection quality. Claude Code has a
-   review agent for each (`CLAUDE.md`).
+6. **Get a review** of security-sensitive changes (any Rust or JNI code
+   counts as one, and so does a change to `rust-toolchain.toml`,
+   `.cargo/config.toml`, `deny.toml`, or `supply-chain/`); of manifest,
+   permission, data-flow, or UI-claim changes for policy and privacy; and
+   of rule, model, IOC, or verdict changes for detection quality. Claude
+   Code has a review agent for each (`CLAUDE.md`).
 7. **Finish** with the definition of done below.
 
 ## Definition of done for a roadmap task
@@ -279,13 +347,17 @@ what actually runs.
    its requirement IDs are implemented and linked in the PR.
 2. There are unit tests, plus instrumented tests where platform APIs are
    involved.
-3. The task's verification commands and the gates in "Commands" were run.
-   Report each command and its real result. CI is green.
+3. The task's verification commands and the gates in "Commands" were run,
+   plus the Rust gates (`docs/06-native-code.md`, "Gates") for a change
+   under `native/`. Report each command and its real result. CI is green.
 4. The checkbox is ticked only after steps 1 to 3.
 5. The spec, the permissions table, and the privacy data inventory are
    updated. If a decision changed, add an ADR to `docs/decisions.md`.
 6. Any new permission is behind a disclosure and has a fallback.
-7. Performance budgets are checked on the reference mid-range device.
+7. Performance budgets are checked on the reference mid-range device. A
+   Rust-backed workload has its admission evidence
+   (`docs/06-native-code.md`, "Admission criteria") recorded in the task's
+   `Note:` lines and the PR.
 8. UI copy has been reviewed against the "honest claims" rule.
 9. The final message summarizes:
    - changes and files affected

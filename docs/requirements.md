@@ -12,8 +12,10 @@ criteria in detail.
   - **P3:** exploratory.
 
 Status today: These requirements are a draft. Phase 0's build and
-foundation modules exist. Spikes S1–S7 and everything from Phase 1 on have
-not started (`docs/roadmap.md`).
+foundation modules exist. Spikes S1–S8 and everything from Phase 1 on have
+not started (`docs/roadmap.md`). No Rust code exists yet: NFR-SEC-08 and
+the Rust parts of NFR-SEC-07 and NFR-MAINT-01 apply once P0.10 creates
+`native/` (ADR-0008, *Proposed*; `docs/06-native-code.md`).
 
 ## Users and context
 
@@ -159,7 +161,7 @@ Budgets are targets measured on the reference mid-range device defined in
 | NFR-PERF-03 | Cold start to an interactive dashboard takes ≤ 1.0 s (with a baseline profile). |
 | NFR-PERF-04 | The scan worker's peak memory is ≤ 150 MB. The Shield's steady-state memory is ≤ 60 MB. |
 | NFR-BAT-01 | Battery attributable to the Shield is ≤ 2% per day. Scheduled scans are ≤ 1% per run. |
-| NFR-SIZE-01 | Download size is ≤ 30 MB per ABI split, including the models. |
+| NFR-SIZE-01 | Download size is ≤ 30 MB per ABI split, including the models and native libraries. |
 | NFR-PRIV-01 | By default, the only traffic Aegis originates is intel downloads and the DNS upstream. Neither carries device or user identifiers. |
 | NFR-PRIV-02 | No third-party analytics, advertising, or attribution SDKs. Crash reporting, if added, is opt-in. |
 | NFR-PRIV-03 | Notification content analyzed for scams is processed in memory and never persisted. Only verdict metadata is stored. |
@@ -170,7 +172,8 @@ Budgets are targets measured on the reference mid-range device defined in
 | NFR-SEC-04 | Cleartext traffic is disabled (Network Security Config). Only system CAs are trusted, and user CAs are not trusted for Aegis's own connections. |
 | NFR-SEC-05 | Release builds are R8-minified, `debuggable=false`, and signed with Play App Signing. Upload keys are kept outside the repo. |
 | NFR-SEC-06 | Targets: OWASP MASVS (all groups including MASVS-PRIVACY) and the MASVS-RESILIENCE controls relevant to anti-tamper. |
-| NFR-SEC-07 | Dependencies are pinned with Gradle dependency verification. A license allowlist is enforced in CI. |
+| NFR-SEC-07 | Dependencies are pinned with Gradle dependency verification. A license allowlist is enforced in CI. Rust crates are pinned by a committed `Cargo.lock` with `--locked` builds, and checked by cargo-deny (licenses, advisories, sources) and cargo-vet. |
+| NFR-SEC-08 | Aegis's own (first-party) native code is Rust only and follows ADR-0008: `unsafe` only in JNI bridge crates, with a safety comment on every block; hostile input parsed natively only in `:parser`; panics caught at every JNI entry; no logging, network I/O or crypto in Aegis's own native code. |
 | NFR-REL-01 | The Shield recovers after a process death and after reboot (via Always-on VPN when the user enables it). |
 | NFR-REL-02 | An intel update failure never removes existing protection (last-good bundle is retained). |
 | NFR-REL-03 | Crash-free sessions ≥ 99.5% in the closed test. |
@@ -178,7 +181,7 @@ Budgets are targets measured on the reference mid-range device defined in
 | NFR-COMP-02 | ABIs: arm64-v8a (primary), armeabi-v7a, and x86_64 (emulators and Chromebooks). |
 | NFR-A11Y-01 | TalkBack is fully supported, touch targets are ≥ 48 dp, and status is never conveyed by color alone. |
 | NFR-I18N-01 | All user-facing strings are externalized and the layouts are RTL-safe. English ships first. |
-| NFR-MAINT-01 | Engine modules use Kotlin explicit API mode and ≥ 80% line coverage. Parsers have fuzz harnesses. |
+| NFR-MAINT-01 | Engine modules use Kotlin explicit API mode and ≥ 80% line coverage. Parsers have fuzz harnesses. Rust core crates have ≥ 80% line coverage (cargo-llvm-cov) and fuzz targets. |
 
 ## Out of scope for 1.0
 

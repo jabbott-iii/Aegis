@@ -3,22 +3,25 @@
 How to use this file:
 
 - Work top to bottom. A task is **unblocked** when everything in its
-  `Depends` line is ticked. Phases 1 and 2 run in parallel. Phases 5 and 6
-  can too, if a second contributor joins.
+  `Depends` line is ticked. P0.10 (the native scaffold) is the one
+  exception: it also waits until a task's admission evidence selects Rust
+  (ADR-0008), and that task then depends on P0.10 (see P0.10's `Note:`).
+  Phases 1 and 2 run in parallel. Phases 5 and 6 can too, if a second
+  contributor joins.
 - The `Depends` lines also carry the phase-level order. A spike gates
   only the tasks whose design uses its answer (decided by the owner on
   2026-11-11): its `Blocks` line names them, and each of them names the
   spike in its `Depends` line. S1 gates P3.1, P3.3 and P3.4; S2 gates
   P4.2; S3 gates P4.7; S4 gates P1.4, P1.6, P1.14 and P6.1; S5 gates P5.4
-  and P6.4; S7 gates P5.4; and S6 gates only the post-1.0 provenance
-  check. The arrows in the delivery overview hold too: Phases 1 and 2
-  build on the Phase 0 tasks they name, Phases 3, 5 and 6 start after M1
-  (P2.7), Phase 4 follows Phase 3 (P4.1 depends on P3.1), M3 (P5.10)
-  follows M2 (P4.8) and needs P6.1 through P5.2, and Phase 7 follows M3
-  and Phase 6. Each task lists these in its `Depends` line, or depends on
-  a task that does. Phase 1 and 2 tasks don't wait for the ADR review
-  (P0.9): a task that relies on an ADR still *Proposed* after P0.9 stops
-  and asks the owner (`/next-task`).
+  and P6.4; S7 gates P5.4; S8 gates P0.10; and S6 gates only the post-1.0
+  provenance check. The arrows in the delivery overview hold too:
+  Phases 1 and 2 build on the Phase 0 tasks they name, Phases 3, 5 and 6
+  start after M1 (P2.7), Phase 4 follows Phase 3 (P4.1 depends on P3.1),
+  M3 (P5.10) follows M2 (P4.8) and needs P6.1 through P5.2, and Phase 7
+  follows M3 and Phase 6. Each task lists these in its `Depends` line, or
+  depends on a task that does. Phase 1 and 2 tasks don't wait for the ADR
+  review (P0.9): a task that relies on an ADR still *Proposed* after P0.9
+  stops and asks the owner (`/next-task`).
 - `/next-task [task-id]` picks the first unblocked task, or the one named,
   and carries it through the definition of done. Requirement work inside a
   task follows `/implement-requirement <ID>` for each ID on its
@@ -38,7 +41,7 @@ How to use this file:
 - Until P0.9 (the ADR review after the spikes), Phase 0 tasks and spikes go
   ahead on the `Proposed` ADRs, because the spikes exist to test them. After
   P0.9, a task that relies on a still-`Proposed` ADR starts by asking the
-  owner to accept, change or reject it (`docs/decisions.md`). All seven ADRs
+  owner to accept, change or reject it (`docs/decisions.md`). All eight ADRs
   are `Proposed` today.
 - A task that waits on an open decision (`docs/00-overview.md`, "Open
   decisions") names it in its `Depends` line. The owner decides it before
@@ -52,16 +55,18 @@ How to use this file:
   where platform APIs are involved, with CI green; the spec, the
   permissions table, and the privacy data inventory updated; every new
   permission behind a disclosure, with a fallback; performance budgets
-  checked on the reference mid-range device; and UI copy reviewed against
-  the honest-claims rule (`AGENTS.md` rule 10).
+  checked on the reference mid-range device; UI copy reviewed against the
+  honest-claims rule (`AGENTS.md` rule 10); and, for Rust code, the native
+  gates passing and the admission evidence recorded (ADR-0008).
 - Exit lines are checked by the owner.
 
 Status: **Phase 0 in progress** (2026-11-11). The build and tooling tasks
 P0.1–P0.8 are done and verified, and CI and CodeQL pass on GitHub for
-`main` (P0.3, 2026-11-08). Spikes S1–S7, the ADR review (P0.9), and
-everything from Phase 1 on haven't started. A ticked box is done. The
-phases, their order, and the estimates are a draft for owner review
-(2026-11-01).
+`main` (P0.3, 2026-11-08). Spikes S1–S8, the ADR review (P0.9), and
+everything from Phase 1 on haven't started. The native scaffold (P0.10)
+waits until a task's admission evidence selects Rust (ADR-0008), and no
+Rust code exists yet. A ticked box is done. The phases, their order, and
+the estimates are a draft for owner review (2026-11-01).
 
 This roadmap takes Aegis from an empty repository to a 1.0 release on
 Google Play. Work is sequenced so that the highest-risk platform questions
@@ -98,7 +103,7 @@ Effort per phase, and the assumptions behind it: `docs/00-overview.md`
 ## Phase 0 — Foundations and technical spikes
 
 **Goal:** the project scaffold, CI, the core security plumbing, and
-evidence for the riskiest platform questions (spikes S1–S7).
+evidence for the riskiest platform questions (spikes S1–S8).
 **Effort:** about 3 weeks. **Milestone:** M0 Foundations ready.
 
 ### Build and tooling
@@ -417,6 +422,23 @@ are never invented.
     - dexlib2 against a custom minimal parser (check dexlib2's license
       against the allowlist), hashing speed, peak memory on APKs of 150 MB
       or more, and running inside an `isolatedProcess` service.
+    - A Rust arm (ADR-0008): a throwaway Rust prototype, measured next to
+      dexlib2 and the custom Kotlin parser against A3
+      (`docs/06-native-code.md`, "Admission criteria"): the same corpus and
+      the same Kotlin entry point, so JNI marshalling and copies count, and
+      peak memory that includes native allocations, with the same metric
+      for both implementations. S4 proposes that metric for NFR-PERF-04
+      (for example PSS from `dumpsys meminfo`, or memcg anonymous memory
+      plus swap), including whether it sums the main process and
+      `:parser`, and the owner confirms it.
+    - The Rust prototype lives in the spike's own code
+      (`spikes/S4-<slug>/`) and is built with plain Cargo (or cargo-ndk)
+      outside Gradle, so it doesn't need S8. Its Cargo files avoid the
+      configuration overrides forbidden in `native/` and `spikes/`
+      (`docs/02-dependency-policy.md`, "Rust crates").
+    - For A2, also record which provider serves `MessageDigest` SHA-256 and
+      the inflate throughput of `java.util.zip.Inflater`, so the admission
+      check has data.
     - Also decide the foreground-service type for a user-initiated full
       scan that continues in the background. `dataSync` doesn't describe
       this work, so the likely choice is `specialUse` with a Play
@@ -460,15 +482,119 @@ are never invented.
   - Verify: `/run-spike S7`, with its write-up in
     `docs/spikes/S7-<slug>.md` (Pixel, Samsung and Xiaomi devices)
 
+- [ ] **S8 — Rust build integration and JNI bridge**
+  - Depends: P0.1
+  - Blocks: P0.10 (and so every Rust-backed task)
+  - Requirements: informs NFR-SIZE-01, NFR-COMP-02, NFR-SEC-02,
+    NFR-SEC-07, NFR-SEC-08 (ADR-0008)
+  - Do: on AGP 9.5 and Gradle 9.8.2, with the configuration cache:
+    - Build a hello-JNI `cdylib` through a prototype of the in-repo plugin
+      approach (`docs/06-native-code.md`, "Toolchain and build"), and
+      confirm that the `jniLibs` wiring feeds AGP's strip and
+      native-debug-symbol tasks.
+    - Check the library on all three ABIs: 16 KB LOAD alignment, the RELRO
+      rule, a build ID, a SONAME, and `JNI_OnLoad` as its only exported
+      symbol (`docs/06-native-code.md`, "Gates").
+    - Load it in an `isolatedProcess` service on API 29 and API 37
+      emulators and a 16 KB page-size emulator image (API 35 or later).
+    - Measure the `.so` size per ABI and the JNI call overhead.
+    - Confirm that a Gradle build never downloads a toolchain: the
+      prototype's Cargo task sets `RUSTUP_AUTO_INSTALL=0`, and when the
+      pinned toolchain isn't installed, the build fails with a message
+      naming it. rustup 1.28.1 and later can otherwise install the
+      toolchain that `rust-toolchain.toml` names when cargo runs.
+    - Also settle: the NDK pin (r30 LTS, `30.0.16248370`, against AGP
+      9.5's default, 28.2.13676358); whether two clean builds are
+      identical; a `CARGO_BUILD_JOBS` value that fits the owner's 15 GB
+      machine; thin or fat LTO; and the `jni` crate version.
+  - Accept: each answer is documented. The hello-JNI library loads in the
+    isolated process on all three images.
+  - Verify: `/run-spike S8`, with its write-up in
+    `docs/spikes/S8-<slug>.md` (API 29 and 37 emulators and a 16 KB
+    emulator image)
+
 - [ ] **P0.9 — ADR review after the spikes**
-  - Depends: S1, S2, S3, S4, S5, S6, S7
+  - Depends: S1, S2, S3, S4, S5, S6, S7, S8
   - Requirements: —
-  - Do: the owner marks each of ADR-0001 to ADR-0007 (`docs/decisions.md`)
+  - Do: the owner marks each of ADR-0001 to ADR-0008 (`docs/decisions.md`)
     Accepted, revises it, or rejects it, using the spike write-ups.
-    ADR-0003 is validated in S1–S3. ADR-0007 already records the package
-    and minSdk chosen on 2026-11-01.
+    ADR-0003 is validated in S1–S3, and ADR-0008 in S4 (its Rust arm) and
+    S8. Accepting ADR-0008 also confirms its proposed A3 thresholds
+    (`docs/06-native-code.md`, "Admission criteria"). ADR-0007 already
+    records the package and minSdk chosen on 2026-11-01.
   - Accept: every ADR is *Accepted* or *Rejected* (M0's exit).
   - Verify: the `Status` lines in `docs/decisions.md` (owner sign-off)
+
+- [ ] **P0.10 — Native scaffold: `native/` workspace, `aegis.android.rust`,
+  and Rust gates**
+  - Depends: S8
+  - Requirements: NFR-SEC-07, NFR-SEC-08, NFR-MAINT-01, NFR-COMP-02
+  - Do: everything planned in `docs/06-native-code.md` ("Toolchain and
+    build", "Supply chain" and "Gates") and `docs/02-dependency-policy.md`
+    ("Rust crates"):
+    - The `native/` Cargo workspace (`docs/06-native-code.md`, "Layout"):
+      `Cargo.toml` with exact `=x.y.z` pins in `[workspace.dependencies]`
+      and the `[workspace.lints]`, a committed `Cargo.lock`,
+      `rust-toolchain.toml` (an exact stable channel; the Android targets
+      plus `i686-unknown-linux-gnu` for the 32-bit host tests),
+      `deny.toml`, `rustfmt.toml`, `clippy.toml`, `.cargo/config.toml` and
+      `supply-chain/`; and `native/fuzz/` as its own workspace root, with
+      its own exact-pinned `[workspace.dependencies]`, `Cargo.lock` and
+      dated-nightly `rust-toolchain.toml`, and its own `deny.toml` and
+      cargo-vet configuration, so cargo-deny and cargo-vet check it with
+      its own settings.
+    - `libfuzzer-sys`, which the cargo-fuzz targets need, only in
+      `native/fuzz/`, never linked into a shipped `.so` (decided by the
+      owner on 2026-11-11: fuzz only). Its `build.rs` compiles libFuzzer's
+      C++ sources, and its license is `(MIT OR Apache-2.0) AND NCSA`, so
+      `native/fuzz/deny.toml` allows NCSA for fuzz-only crates.
+    - The stable fuzz smoke runner (`docs/06-native-code.md`, "Gates"):
+      each core crate exposes its fuzz entry as an ordinary function, which
+      the cargo-fuzz targets call. On every PR, a `cargo test` target
+      replays every committed corpus file and runs a time-boxed property
+      test through the same function. This task chooses the property-test
+      crate (for example proptest).
+    - The `aegis.android.rust` convention plugin in `build-logic/`; the
+      NDK pin that S8 confirms, in `gradle/libs.versions.toml`; and, set by
+      `aegis.android.application` (never in a module build file),
+      `ndk.abiFilters` for exactly the NFR-COMP-02 ABIs and
+      `ndk.debugSymbolLevel = SYMBOL_TABLE` for release builds. Only these
+      two convention plugins read the NDK pin: `aegis.android.application`
+      for `app`'s NDK settings, and `aegis.android.rust` for the Cargo
+      build.
+    - The CI jobs for the cargo gates and the native packaging checks; the
+      pinned toolchain, its targets and the NDK in every CI job that
+      assembles the app, CodeQL's `java-kotlin` build included; `rust` in
+      `codeql.yml`; and the Dependabot `cargo` and `rust-toolchain`
+      entries, with a cooldown.
+    - A 32-bit libc and linker (for example `gcc-multilib`) in the CI job
+      that runs the 32-bit host tests, which stay optional locally
+      (`CONTRIBUTING.md`). The fuzz job runs `cargo fetch --locked`, then
+      `cargo fuzz run` with `CARGO_NET_OFFLINE=true`, so nothing new
+      resolves even if cargo-fuzz doesn't pass `--locked` through. This
+      task confirms those flags.
+    - The hook and `checkSourceRules` follow-ups: the hooks' Rust warnings
+      kept in step with the clippy and cargo-deny settings they mirror, and
+      a possible `checkSourceRules` extension that restricts `external fun`
+      and `System.loadLibrary` to the adapter files.
+    - A hello-JNI bridge crate, loaded by an instrumented smoke test in
+      `:parser`'s host module. If P1.14 hasn't created that module yet,
+      this task packages the library in `app` and loads it from an
+      isolated service declared only in `app`'s androidTest manifest; the
+      first Rust-backed task moves the library to `:parser`'s host module.
+    - An R8 keep rule (or `@Keep`) for the JNI-backed class and all its
+      native methods: R8 can remove a native method that Kotlin never
+      calls, and `RegisterNatives` then fails (`docs/06-native-code.md`,
+      "Toolchain and build").
+  - Accept: the gates in `docs/06-native-code.md` ("Gates") pass in CI.
+    The smoke test passes in an isolated process on API 29 and 37
+    emulators and the 16 KB image.
+  - Verify: the cargo gate commands (`docs/06-native-code.md`, "Gates");
+    `./gradlew assembleDebug assembleRelease`;
+    `./gradlew connectedDebugAndroidTest`
+  - Note: start it only when a task's admission evidence (ADR-0008)
+    selects Rust; that task then depends on P0.10. `/next-task` skips
+    P0.10 until then.
 
 **Exit (M0):** a clean CI run on `main`, an empty app with the design
 system, spike write-ups merged, and the ADRs updated to *Accepted* or
@@ -570,6 +696,10 @@ existing task IDs stay stable; P1.12 and P1.13 depend on it.
   - Verify: `./gradlew :engine:signatures:test` (created here);
     `./gradlew test koverVerify`
   - Note: hashing throughput comes from S4.
+  - Note: hashing stays in Kotlin under ADR-0008: `MessageDigest` is
+    already native (Conscrypt/BoringSSL), and Aegis's Rust code gets no
+    hashing or crypto crates (`docs/06-native-code.md`, "Candidate
+    workloads"). S4 records which provider serves SHA-256.
 
 - [ ] **P1.5 — Metadata heuristics v1**
   - Depends: P1.2
@@ -755,6 +885,10 @@ existing task IDs stay stable; P1.12 and P1.13 depend on it.
       permissions, no network, no file system. Input arrives as
       `ParcelFileDescriptor`s over AIDL, in the shape S4 settles. Output is
       bounded features and hashes, never raw file content.
+    - The main process validates every AIDL result from `:parser` with
+      limits (counts, lengths, enum ranges, evidence length) before using
+      it, Kotlin or Rust parser alike, and that validation gets a Jazzer
+      harness (`docs/threat-model.md`, "B2. Trust boundaries").
     - Wire Jazzer into `aegis.jvm.engine`, with a fuzz harness for the ZIP
       walker. Start CI's short fuzz runs (P0.3), and set the command for
       "the module's Jazzer fuzz target".
@@ -765,6 +899,16 @@ existing task IDs stay stable; P1.12 and P1.13 depend on it.
   - Verify: `./gradlew :engine:apk:test` (created here);
     `./gradlew test koverVerify`; the module's Jazzer fuzz target;
     `./gradlew connectedDebugAndroidTest`
+  - Note: Kotlin first (ADR-0008): inflate is already native zlib
+    (`java.util.zip.Inflater`). The ZIP walker moves to Rust only if S4
+    and the admission criteria A1–A6 show it (`docs/06-native-code.md`,
+    "Admission criteria"); this task then depends on P0.10.
+  - Note: this task decides which module declares the parser service. A
+    JNI-backed implementation, if one is admitted, lives there, while the
+    Kotlin interface and the Kotlin reference implementation stay in
+    `engine:apk` (`docs/06-native-code.md`, "Layout"). The reference then
+    also ships in release builds as the fallback described in P6.1's
+    `Note:` lines.
 
 - [ ] **P1.12 — File scan v1**
   - Depends: P1.4, P1.6, P1.14
@@ -1012,6 +1156,10 @@ Spike S1 gates P3.1, P3.3 and P3.4.
     `./gradlew connectedDebugAndroidTest`
   - Note: Jazzer is wired in P1.14; this task adds the DNS parser's
     harness.
+  - Note: the DNS engine stays Kotlin (ADR-0008). Rust in `:shield` needs
+    its own ADR, S1 numbers showing that matching, not network I/O,
+    dominates NFR-PERF-02, and proof that a native crash can't break
+    fail-open (FR-NET-09, `AGENTS.md` rule 9).
 
 - [ ] **P3.3 — Encrypted upstream and TCP fallback**
   - Depends: S1, P3.1, P3.2; open decision #6
@@ -1574,6 +1722,42 @@ Spike S4 gates P6.1, and S5 gates P6.4.
   - Verify: `./gradlew :engine:apk:test` (created here);
     `./gradlew test koverVerify`; the module's Jazzer fuzz targets;
     `./gradlew connectedDebugAndroidTest`
+  - Note: this is the main Rust candidate (ADR-0008;
+    `docs/06-native-code.md`, "Candidate workloads"). S4's Rust arm
+    decides between dexlib2, the custom Kotlin parser and Rust. If Rust is
+    chosen, the admission evidence (A1–A6) goes in `Note:` lines here and
+    in the PR, and this task depends on P0.10. The Rust parsers then run
+    only in `:parser`, behind the same `engine:apk` interface and limits.
+  - Note: if Rust is chosen, both sides of the boundary get fuzzed:
+    cargo-fuzz targets for the Rust parsers; a Jazzer harness, plus
+    malformed-encoding tests, for the Kotlin decoder of the result
+    encoding (in `:parser`); and a Jazzer harness for the main process's
+    validation of every AIDL result from `:parser`
+    (`docs/06-native-code.md`, "JNI bridge"). Differential tests show that
+    the Rust and Kotlin versions give identical features and verdicts on
+    the fixture and benign corpora (A6).
+  - Note: if Rust is chosen, the Kotlin reference implementation also ships in
+    release builds, as the fallback (decided by the owner on 2026-11-11;
+    ADR-0008, `docs/06-native-code.md`). When `:parser` dies during a native
+    call, or `libaegis_parser.so` fails to load (`UnsatisfiedLinkError`, a
+    missing ABI, a `dlopen` failure), the scanner re-runs that file once with
+    the Kotlin reference in a fresh `:parser`. A caught Rust panic, where
+    `:parser` survives and the bridge returns a status code, gets the same
+    one-time Kotlin re-run in a fresh `:parser`, and maps to a `RejectReason`
+    only if that re-run also fails. A load failure is logged once, as an event
+    code, through the `core:common` facade, and the dashboard shows degraded
+    protection, since every file then takes the Kotlin path. A one-off
+    `:parser` death whose Kotlin re-run succeeds isn't degraded protection.
+    The verdict rules don't change, and a native crash adds no signal of its
+    own: if the Kotlin re-run also fails, the file is *Unscannable*, and the
+    existing rules apply unchanged, including the one that makes an
+    *Unscannable* sideloaded app *Suspicious*. The JNI-backed class keeps its
+    native methods through an R8 keep rule (or `@Keep`), and the Kotlin
+    reference gets the keep rules it needs.
+  - Note: an instrumented test in this task checks that fallback (P0.10 has no
+    scanner to test it with): it kills `:parser` during a native call and
+    forces a library load failure, then checks the single Kotlin re-run, the
+    logged event code and the degraded status (`docs/04-quality.md`).
 
 - [ ] **P6.2 — Declarative heuristic rules engine**
   - Depends: P1.5, P2.4, P2.7
@@ -1670,6 +1854,9 @@ declarations, and closed testing. **Effort:** about 4 weeks.
   - Note: P2.8 builds the startup signing-certificate self-check and its
     warning screen; this task tests it again against a re-signed build
     (`docs/threat-model.md`, B3).
+  - Note: if Aegis ships Rust (ADR-0008), the MASVS review covers that
+    native code too, its `unsafe` blocks and JNI bridge included. MobSF
+    findings typical of Rust `.so` files are recorded with a rationale.
 
 - [ ] **P7.2 — Fuzz every parser**
   - Depends: P5.10, P6.1–P6.5
@@ -1681,6 +1868,10 @@ declarations, and closed testing. **Effort:** about 4 weeks.
     input is parsed with size and time limits (NFR-SEC-02).
   - Verify: each module's Jazzer fuzz target; the nightly long-run job
     (created in this task)
+  - Note: if Aegis ships Rust (ADR-0008), "every parser" includes the Rust
+    fuzz targets: the stable fuzz smoke test on every PR, and the longer
+    dated-nightly runs with sanitizers on a schedule
+    (`docs/06-native-code.md`, "Gates").
 
 - [ ] **P7.3 — Performance, battery, and size tuning**
   - Depends: P5.10, P6.1–P6.5
@@ -1694,12 +1885,15 @@ declarations, and closed testing. **Effort:** about 4 weeks.
     p95 to DNS; cold start to an interactive dashboard ≤ 1.0 s; scan worker
     peak ≤ 150 MB and Shield steady state ≤ 60 MB; Shield battery ≤ 2% per
     day and scheduled scans ≤ 1% per run; download ≤ 30 MB per ABI split,
-    including the models; ABIs arm64-v8a (primary), armeabi-v7a and
-    x86_64.
+    including the models and native libraries; ABIs arm64-v8a (primary),
+    armeabi-v7a and x86_64.
   - Verify: the Macrobenchmark runs; Battery Historian and
     `dumpsys batterystats` on the device matrix (physical devices)
   - Note: no phase's original scope names NFR-COMP-02. It sits here
     with the per-ABI size budget.
+  - Note: size tuning includes each ABI's native libraries (today
+    SQLCipher's, DataStore's and Compose's, plus Aegis's own `.so` if it
+    ships Rust under ADR-0008), which count toward NFR-SIZE-01.
 
 - [ ] **P7.4 — Open-source licenses screen**
   - Depends: P5.10, P6.1–P6.5
@@ -1713,6 +1907,19 @@ declarations, and closed testing. **Effort:** about 4 weeks.
     forked from AOSP (probably Apache-2.0).
   - Accept: the screen carries every notice those licenses require.
   - Verify: `./gradlew licensee`; `./gradlew connectedDebugAndroidTest`
+  - Note: if Aegis ships Rust (ADR-0008), the screen also carries the
+    notices for the crates linked into each `.so`, from a Cargo-side
+    notices generator, because licensee's `artifacts.json` covers only
+    Gradle artifacts. It also carries the notices for the toolchain code
+    statically linked into each `.so`, which neither that generator nor
+    cargo-deny sees: the Rust standard library (its Unicode tables are
+    Unicode-3.0) and the NDK's LLVM runtime (libunwind and the
+    compiler-rt builtins, Apache-2.0 WITH LLVM-exception). That code is a
+    documented toolchain exception (decided by the owner on 2026-11-11),
+    re-checked by hand on every Rust or NDK bump against the toolchain's
+    `COPYRIGHT-library` file and the NDK's notices
+    (`docs/02-dependency-policy.md`, "License allowlist" and "Open-source
+    notices for crates").
 
 - [ ] **P7.5 — Play Console declarations and listing**
   - Depends: P3.10, P7.1
@@ -1803,3 +2010,6 @@ enterprise MDM, and a cloud backend that stores user data) are in
 | Community-sourced crawler ranges for operators that don't publish them | Would need a strong evidence bar |
 | Opt-in crash reporting | If added, it's opt-in (NFR-PRIV-02), and the Data safety form changes |
 | A `foss` flavor without Play Integrity or ML Kit (ZXing for QR) | Open decision #3: only if distribution includes F-Droid |
+| Rust in the `:shield` DNS path (P3.2 stays Kotlin) | Its own ADR, after S1 shows that matching, not network I/O, dominates NFR-PERF-02 (ADR-0008) |
+| A sanitizer (HWASan) build variant for Aegis's Rust code | Needs a debuggable variant, an arm64 Android 14+ device, and a nightly Rust toolchain (`-Zsanitizer=hwaddress`), so ADR-0008's dated-nightly exception (fuzz and Miri only) would also have to be extended. The hooks block `debuggable` in production manifests, so it needs the owner's approval |
+| `android:gwpAsanMode` and a seccomp filter for `:parser` | Further hardening once `:parser` loads Aegis's own Rust library (ADR-0008); the owner decides |

@@ -197,6 +197,14 @@ interactions"):
 - **Play's VpnService policy:** `docs/permissions-and-policy.md`
   ("VpnService"). The Shield must not manipulate ad or monetization
   traffic.
+- **Kotlin only.** DNS parsing, domain matching, answer synthesis, the
+  crawler route set, and RST and ICMP synthesis stay in Kotlin
+  (`docs/06-native-code.md`, "Candidate workloads"). A native crash in
+  `:shield` would be a Shield outage, not a contained parser failure, so
+  Rust here needs its own ADR beyond ADR-0008, S1 numbers showing that
+  matching, not network I/O, dominates NFR-PERF-02, and proof that a native
+  crash can't break fail-open (FR-NET-09). It's a Backlog item
+  (`docs/roadmap.md`, "Backlog").
 - `checkSourceRules` fails on `!!` under `shield/`.
 
 ## Tests

@@ -63,6 +63,14 @@ Builder()
 | TCP fallback | If an upstream answer is larger than the client's advertised UDP size, return it truncated (TC=1). The client then retries over TCP to the virtual resolver, so the engine includes a minimal TCP responder for port 53 on the virtual address only. Scope this in S1. |
 | Fail-open | If the engine throws or the bundle can't load, forward without filtering, show a persistent "Shield degraded" notification, and record a metric. If the upstream is unreachable, return SERVFAIL. |
 
+**The engine stays Kotlin.** ADR-0008 (*Proposed*) allows Rust only for
+measured hot paths, and Rust in `:shield` needs its own ADR. A native crash
+there ends the `:shield` process, where a Kotlin exception only makes the
+engine fail open, so that ADR would have to show that a native fault can't
+break fail-open (FR-NET-09), with S1 numbers showing that matching, not
+network I/O, dominates the NFR-PERF-02 budget (`docs/06-native-code.md`,
+"Candidate workloads").
+
 ### Categories
 
 | Category | Default | Source (see `docs/data-sources.md`) |

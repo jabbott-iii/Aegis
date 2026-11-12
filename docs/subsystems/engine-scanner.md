@@ -49,6 +49,15 @@ app is in `docs/01-architecture.md` ("New app installed").
 - **The app inventory** (FR-SCAN-01) records each package's version,
   signing-certificate SHA-256, installer source, requested and granted
   permissions, and privileged components.
+- **`:parser` results are untrusted.** A compromised `:parser` controls
+  what it returns, so the scanner validates every AIDL result from it with
+  limits (counts, lengths, enum ranges, evidence of at most 256 Unicode
+  scalar values and 1,024 UTF-8 bytes) before any detector uses it, and
+  treats a result that fails like a rejection: the verdict is
+  *Unscannable*. That validation is the
+  parser at the `:parser` boundary, with a Jazzer harness, whether the
+  parser behind it is Kotlin or Rust (`docs/threat-model.md`, "B2. Trust
+  boundaries"; `engine-apk.md`, "Output").
 
 ## Verdict aggregation
 
@@ -64,7 +73,20 @@ uses the precedence table in `docs/features/malware-detection.md`
   a weak stalkerware IOC gives *Stalkerware (possible)*, never one-tap
   removal (`AGENTS.md` rule 13).
 - **A parser limit is *Unscannable*.** It's informational, and becomes
-  *Suspicious* if the app is also sideloaded.
+  *Suspicious* if the app is also sideloaded. A crash of `:parser` is
+  contained there, and the orchestrator records *Unscannable* too.
+- **A native failure gets one Kotlin re-run** (ADR-0008, *Proposed*; decided
+  by the owner on 2026-11-11). If a Rust parser is admitted, and `:parser`
+  dies during a native call, the bridge returns a caught panic's status
+  code, or `libaegis_parser.so` fails to load, the orchestrator re-runs
+  that file once with the Kotlin reference implementation in a fresh
+  `:parser`. A native failure adds no signal of its own. Only if the
+  re-run also fails is the file *Unscannable*, and then the rule above
+  applies unchanged, so an *Unscannable* sideloaded app is *Suspicious*.
+  The dashboard shows degraded protection when the library fails to load,
+  since every file then takes the Kotlin path; a one-off `:parser` death
+  whose re-run succeeds isn't degraded protection (`engine-apk.md`,
+  "Native implementation (Rust, planned)").
 
 Every finding has a verdict, a severity, the detector or rule that fired,
 the evidence, and a plain-language explanation (FR-SCAN-07). Findings are
@@ -113,8 +135,14 @@ leaves, is in `docs/01-architecture.md` ("Background execution").
 
 - **First full scan:** hash every APK, with throughput measured in S4.
   After that, the cache keyed by content fingerprint avoids re-hashing.
+  Hashing stays in Kotlin: `MessageDigest` is already native code
+  (Conscrypt and BoringSSL), and S4 records which provider serves SHA-256
+  (`docs/06-native-code.md`, "Candidate workloads").
 - **Parallelism:** at most 2 concurrent `:parser` analyses, reduced to 1
-  when the device is in thermal throttling or battery saver.
+  when the device is in thermal throttling or battery saver. The cap holds
+  for native code too: a Rust parser (planned) gets one synchronous call
+  per analysis and has no JVM-attached threads of its own, so parallelism
+  stays on the Kotlin side (`docs/06-native-code.md`, "JNI bridge").
 - **Budgets:** NFR-PERF-01 (a full scan of 150 installed apps in 2 min or
   less, with warm caches), NFR-PERF-04 (scan worker peak memory 150 MB or
   less), and FR-SCAN-02 (a verdict within 10 s of detecting the change).
@@ -134,6 +162,10 @@ leaves, is in `docs/01-architecture.md` ("Background execution").
 - **The scanner test plan** (`docs/04-quality.md`, "Feature test plans"):
   the fixture verdict matrix, the zip-bomb and malformed-DEX corpus,
   install-to-verdict latency, and trust pinning after a certificate change.
+- **The native fallback test** (planned, in the first Rust-backed task): an
+  instrumented test kills `:parser` during a native call and forces a library
+  load failure, then checks the single Kotlin re-run, the logged event code
+  and the degraded status (`docs/04-quality.md`, "Feature test plans").
 - **Acceptance** (`docs/features/malware-detection.md`, "Acceptance
   criteria (selected)"):
   - the AMTSO Android test artifacts and every malicious-profile fixture in
@@ -156,3 +188,8 @@ leaves, is in `docs/01-architecture.md` ("Background execution").
   The docs name them but don't place them in a module.
 - **NFR-MAINT-01 for this module** (`docs/00-overview.md`, "Open decisions"
   #8).
+- **Which module declares the `:parser` service.** P1.14 decides. If a
+  Rust parser is admitted, that module also holds its JNI-backed Kotlin
+  side: the `external fun` declarations, the `System.loadLibrary` call and
+  the result decoder, all of which run in `:parser`
+  (`docs/06-native-code.md`, "Layout").

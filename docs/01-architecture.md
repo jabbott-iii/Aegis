@@ -11,10 +11,11 @@ Everything else in this document is planned. A module that exists may still
 hold only part of what this document gives it.
 
 Related: `docs/00-overview.md`, `docs/requirements.md`,
-`docs/threat-model.md`, `docs/decisions.md`. `diagrams/c4-architecture.md`
-draws the system, its processes, components and modules as C4 views, and
-`diagrams/scan-sequence.md`, `diagrams/dns-lookup-sequence.md` and
-`diagrams/intel-update-sequence.md` follow the key flows step by step.
+`docs/threat-model.md`, `docs/decisions.md`, `docs/06-native-code.md`.
+`diagrams/c4-architecture.md` draws the system, its processes, components
+and modules as C4 views, and `diagrams/scan-sequence.md`,
+`diagrams/dns-lookup-sequence.md` and `diagrams/intel-update-sequence.md`
+follow the key flows step by step.
 
 ## Principles
 
@@ -82,7 +83,7 @@ the UI:
 | :- | :- | :- |
 | **main** | UI (Compose), scan orchestration, WorkManager workers, intel client, audit | Normal app lifecycle |
 | **`:shield`** (planned) | `AegisVpnService`, DNS engine, route builder, event aggregation | The VPN survives UI crashes and stays small. The system binds it through `BIND_VPN_SERVICE`. |
-| **`:parser`** (planned; `android:isolatedProcess="true"`) | APK/ZIP/DEX/manifest/media parsers, feature extraction | It handles hostile input with **no permissions**, no network access, and no file-system access. Input arrives as `ParcelFileDescriptor`s over AIDL. A crash or exploit there is contained. |
+| **`:parser`** (planned; `android:isolatedProcess="true"`) | APK/ZIP/DEX/manifest/media parsers, feature extraction | It handles hostile input with **no permissions**, no network access, and no file-system access. Input arrives as `ParcelFileDescriptor`s over AIDL. A crash or exploit there is contained. The main process validates everything it returns, with limits. |
 
 Only the main process exists today, and it runs the Phase 0 app shell. The
 scan orchestration, workers, intel client and audit it will hold are
@@ -92,6 +93,15 @@ The main process and `:shield` share configuration through DataStore and
 keep separate Room database files. The `:shield` process writes only
 aggregated counters, which the main process reads. Both processes
 memory-map intel bundle parts read-only.
+
+**Native code (planned, ADR-0008):** `:parser` is the only process that may
+load Aegis's own Rust code, as `libaegis_parser.so`, and only for a parser
+workload that passes the admission criteria (`docs/06-native-code.md`,
+"Admission criteria"). The library reads its input from the file
+descriptor it is passed and runs under the same isolation, so a native
+crash stays in `:parser`. Rust in the main process or in `:shield` needs
+its own ADR: a crash there is an app crash or a Shield outage, so that ADR
+must show the Shield still fails open (FR-NET-09).
 
 ## Module layout
 
@@ -122,15 +132,24 @@ Aegis/
 │   ├── dashboard/  scan/  shield/  ai/  audit/  onboarding/  settings/
 ├── tools/
 │   └── intel-pipeline/       # planned: JVM CLI run in CI: fetch → normalize → validate → compile → sign
-└── testing/
-    ├── common/               # Fakes, test dispatchers, fixtures loader
-    └── fixtures/             # planned: Benign fixture APKs that emulate risky profiles (never real malware)
+├── testing/
+│   ├── common/               # Fakes, test dispatchers, fixtures loader
+│   └── fixtures/             # planned: Benign fixture APKs that emulate risky profiles (never real malware)
+└── native/                   # planned (ADR-0008): Cargo workspace, not a Gradle module; built through aegis.android.rust
+    ├── crates/<name>/        # planned: pure-Rust core crates (unsafe forbidden), e.g. crates/apk serves engine:apk
+    ├── jni/<process>/        # planned: cdylib bridge crates, one per shipped .so, e.g. jni/parser → libaegis_parser.so
+    └── fuzz/                 # planned: cargo-fuzz targets; a separate workspace with its own Cargo.lock and dated-nightly toolchain
 ```
 
 The modules that exist so far are `app`, `core:common`, `core:data`,
 `core:model`, `core:security`, `core:ui`, and `testing:common`, all from
 Phase 0. The other modules are added with `/new-module` when their phase
 starts.
+
+`native/` is a planned Cargo workspace, not a Gradle module: the Android
+build calls Cargo through a convention plugin. Task P0.10 creates it, but
+only once a workload passes ADR-0008's admission criteria.
+`docs/06-native-code.md` ("Layout") has its full layout.
 
 ### Dependency rules
 
@@ -145,6 +164,20 @@ The convention plugins and a module-graph check in CI enforce these rules:
 - **One owner each for crypto and bundle networking.** Only
   `core:security` touches the Keystore and Tink. Only `intel:client`
   performs network I/O for bundles.
+- **Rust only behind a Kotlin interface (planned, ADR-0008).** The pure
+  module keeps the interface and the Kotlin reference implementation, and
+  never declares `external fun` or calls `System.loadLibrary`, so the six
+  pure modules stay pure. The JNI-backed implementation lives in the
+  Android adapter module that hosts the process: for `:parser`, the module
+  that declares the parser service, which P1.14 picks. Core crates
+  (`native/crates/`) forbid `unsafe` and don't depend on `jni`; only bridge
+  crates (`native/jni/`) may use either. No crate does network I/O, crypto
+  or hashing, and Aegis's own crates never log. `checkModuleGraph` can't
+  see Cargo, so cargo-deny and clippy will check the crates once P0.10
+  adds them (`docs/06-native-code.md`, "Layout"). Nothing checks the
+  Kotlin side yet, so code review enforces it: P0.10 may extend
+  `checkSourceRules` to allow `external fun` and `System.loadLibrary` only
+  in the adapter files.
 
 `./gradlew checkModuleGraph`
 (`build-logic/convention/src/main/kotlin/io/github/jabbottiii/aegis/buildlogic/ModuleGraph.kt`,
@@ -198,9 +231,10 @@ The convention plugins in `build-logic/` are:
 
 | Plugin | Applies to | Sets |
 | :- | :- | :- |
-| `aegis.android.application` | `app` only (it refuses any other module) | SDK levels, R8 and resource shrinking, release signing from `AEGIS_SIGNING_*` environment variables. A baseline profile is planned for Phase 7. Fixture APKs will need their own plugin. |
+| `aegis.android.application` | `app` only (it refuses any other module) | SDK levels, R8 and resource shrinking, release signing from `AEGIS_SIGNING_*` environment variables. A baseline profile is planned for Phase 7. Fixture APKs will need their own plugin. Planned with P0.10: the NDK pin (`ndkVersion`, from `gradle/libs.versions.toml`), `ndk.abiFilters` set to exactly the NFR-COMP-02 ABIs, and release native debug symbols (`ndk.debugSymbolLevel = SYMBOL_TABLE`); module build files never set them. |
 | `aegis.android.library` | Android library modules | SDK levels, lint, test options, namespace from the Gradle path |
 | `aegis.android.compose` | UI modules | Compose compiler, the Compose BOM, previews |
+| `aegis.android.rust` (planned, P0.10) | Android modules that package a Rust bridge library | A typed task, compatible with the configuration cache, that runs `cargo build --locked --release --target <triple>` for each NFR-COMP-02 ABI, one ABI at a time with capped `CARGO_BUILD_JOBS`. It links with the pinned NDK's clang at API 29, takes the NDK from `androidComponents.sdkComponents.ndkDirectory`, and adds the output to the variant's `jniLibs`. It sets `RUSTUP_AUTO_INSTALL=0` and fails with a message naming the pinned toolchain if it isn't installed, so a Gradle build never downloads a toolchain (S8 verifies this). No third-party Rust Gradle plugin (ADR-0008). |
 | `aegis.jvm.library` | Plain Kotlin/JVM modules (`testing:common`) | Kotlin JVM with `-Xjdk-release=17`, JUnit 5 |
 | `aegis.jvm.engine` | Pure Kotlin engine and core modules | Everything in `aegis.jvm.library`, plus explicit API mode, `allWarningsAsErrors`, and the Kover ≥ 80% line-coverage gate. Jazzer gets wired in with the first parser (Phase 1). |
 | `aegis.hilt` | Modules with DI | Hilt + KSP |
@@ -211,6 +245,10 @@ ktlint (`.editorconfig`), and the licensee allowlist (Apache-2.0, MIT,
 BSD-2-Clause, BSD-3-Clause, plus one pinned exception, described in
 `docs/02-dependency-policy.md`, "License allowlist"). The module build
 files apply plugins and declare dependencies, and nothing else.
+
+None of these tools sees Rust. rustfmt, clippy, cargo-deny and cargo-vet
+will cover `native/` once P0.10 adds them (`docs/06-native-code.md`,
+"Gates").
 
 AGP 9 compiles Kotlin itself ("built-in Kotlin"), so Android modules don't
 apply `org.jetbrains.kotlin.android`.
@@ -263,7 +301,7 @@ flowchart LR
 | `ScanOrchestrator` | Turns triggers (package change, schedule, user action, new file) into scan jobs. Deduplicates and caches by `(path, size, lastUpdateTime)`. |
 | `DetectorPipeline` | Runs detectors in order of cost: IOC → metadata heuristics and AI impersonation → static features → AI SDK fingerprints → ML. A decisive result stops it early (`docs/features/malware-detection.md`, "Detection pipeline"). |
 | `VerdictAggregator` | Applies the precedence rules that combine detector signals into one verdict, so that ML on its own can never produce *Malicious*. |
-| `ApkAnalyzer` | Parses untrusted APKs inside the isolated process with size, entry, and time limits. Returns feature structs, never raw content. |
+| `ApkAnalyzer` | Parses untrusted APKs inside the isolated process with size, entry, and time limits. Returns feature structs, never raw content. Its native features describe the scanned app's own native libraries. If S4 and ADR-0008 select Rust, it may be backed by `libaegis_parser.so`, behind the same interface and limits, with the Kotlin implementation as the fallback (planned). |
 | `AuditService` | Runs the device posture and privacy checks (`docs/features/device-security-audit.md`). |
 | `IntelClient` | Downloads bundles, verifies them, and swaps them in atomically (ADR-0006). |
 | `AegisVpnService` | Builds the split-routed TUN, runs the packet loop, and handles revocation and coexistence (`docs/features/network-protection.md`). |
@@ -469,7 +507,56 @@ with guidance for each OEM.
 
 - **Untrusted input isolation:** parsing runs in `:parser` with hard limits
   (max entries, max uncompressed size, compression-ratio guard against zip
-  bombs, and timeouts).
+  bombs, and timeouts). The main process validates every AIDL result from
+  `:parser` with limits (counts, lengths, enum ranges, and evidence capped
+  at 256 Unicode scalar values, at most 1,024 UTF-8 bytes) before using
+  it. A compromised `:parser` controls everything it returns, so that
+  check is the parser at the `:parser` boundary, with a Jazzer harness.
+- **Native code (planned; ADR-0008, NFR-SEC-08):**
+  - Aegis's own native code is Rust only. Core crates forbid `unsafe`.
+    Bridge crates may use it, with a `// SAFETY:` comment on every block.
+  - Rust that parses hostile input runs only in `:parser`. Every JNI entry
+    catches panics (`catch_unwind`, with `panic = "unwind"` in every
+    profile) and returns a status code. Release builds keep overflow
+    checks on.
+  - Allocation failure and stack overflow can't be caught, so sizes are
+    checked before allocating and parsing is iterative or depth-limited.
+    Such a crash kills only the isolated process.
+  - If `:parser` dies during a native call, or `libaegis_parser.so` fails
+    to load, the scanner re-runs that file once with the Kotlin reference
+    implementation in a fresh `:parser`, so the reference ships in release
+    builds, with the keep rules it needs (decided by the owner on
+    2026-11-11). A caught panic, where `:parser` survives and the bridge
+    returns a status code, gets the same single re-run, and maps to a
+    `RejectReason` only if the re-run also fails.
+  - The dashboard shows degraded protection when the library fails to
+    load, since every file then takes the Kotlin path. A one-off `:parser`
+    death whose Kotlin re-run succeeds isn't degraded protection.
+  - A native crash adds no signal of its own. If the Kotlin re-run also
+    fails, the file is *Unscannable*, and the existing verdict rules apply
+    unchanged, including the rule that makes an *Unscannable* sideloaded
+    app *Suspicious*.
+  - The Kotlin JNI adapter inside `:parser` decodes the library's
+    versioned `byte[]` result, with its own limits, into the plain feature
+    structs, and returns `ParseResult.Rejected` on a bad encoding. The
+    decoder has its own Jazzer harness as well as malformed-encoding
+    tests. Only those structs cross AIDL, never raw bytes or file paths.
+  - Native code does no network I/O, crypto, hashing or logging. No input
+    data goes into panic messages, which can reach the tombstone.
+  - Libraries load only through `System.loadLibrary` from the APK, never
+    `System.load` from a path and never a downloaded library. Intel
+    bundles carry data only, never native code.
+  - The hardening that is real on stable Rust is memory safety outside
+    `unsafe`, and `:parser` isolation. The platform adds Scudo (Android 11
+    and later, except on low-memory devices), and GWP-ASan detects rather
+    than mitigates. Aegis doesn't claim PAC/BTI or CFI for its Rust
+    libraries.
+  - CI will check every packaged `.so`, including the three third-party
+    libraries that ship today (SQLCipher's, DataStore's and Compose's), for
+    16 KB LOAD alignment, the RELRO rule and a build ID. Aegis's own
+    libraries must also have a SONAME and export only `JNI_OnLoad`:
+    DataStore's library has no SONAME, and SQLCipher's exports about 488
+    dynamic symbols (`docs/06-native-code.md`, "Gates").
 - **Integrity of updates:** Ed25519 signatures with pinned public keys,
   monotonic versions, and expiry (ADR-0006).
 - **Network:** the Network Security Config disables cleartext traffic and
@@ -499,12 +586,17 @@ with guidance for each OEM.
 
 The stack is proposed. Pin exact versions in `gradle/libs.versions.toml`;
 the Phase 0 scaffold did. Use current stable releases, and avoid alphas in
-`engine:*`.
+`engine:*`. The Rust toolchain and crates, once they exist, are pinned in
+`native/` instead: `rust-toolchain.toml`, `Cargo.toml` and `Cargo.lock`
+(`docs/02-dependency-policy.md`, "Rust crates").
 
 | Concern | Choice | Notes |
 | :- | :- | :- |
 | Build | Gradle (Kotlin DSL) with convention plugins in `build-logic/`, AGP 9 built-in Kotlin, KSP | Versions are pinned in `gradle/libs.versions.toml`, and dependency verification is strict |
 | Language | Kotlin 2.x (K2), coroutines, Flow | Explicit API mode in engine modules |
+| Native code (planned) | Rust, edition 2024, on an exact stable toolchain (`native/rust-toolchain.toml`) | Only for workloads admitted under ADR-0008 (`docs/06-native-code.md`, "Admission criteria"). P0.10 picks the pin. No first-party C or C++ |
+| JNI (planned) | Hand-written JNI through the `jni` crate, with native methods registered in `JNI_OnLoad` | No UniFFI, JNA, `@FastNative` or `@CriticalNative`. S8 chooses the `jni` version |
+| Native build (planned) | Cargo, called by the `aegis.android.rust` convention plugin, with the Android NDK pinned in `gradle/libs.versions.toml` | Proposed NDK: r30 LTS, `30.0.16248370`. AGP 9.5 uses `28.2.13676358` when no version is set, and Aegis sets none today. S8 confirms the pin (`docs/03-platforms.md`, "Toolchain") |
 | UI | Jetpack Compose, Material 3, Navigation Compose | |
 | DI | Hilt (KSP) | |
 | Persistence | Room 3 (`androidx.room3`) + SQLCipher for Android (`SQLCipherDriver`), DataStore (multi-process Preferences) | Room 3 is driver-based, and SQLCipher ships a matching driver. The owner chose Room 3 over 2.8 on 2026-11-01. |
@@ -512,12 +604,12 @@ the Phase 0 scaffold did. Use current stable releases, and avoid alphas in
 | Crypto | Google Tink (Ed25519 verify, AEAD), Android Keystore | |
 | Networking | OkHttp (bundle downloads, DoH) | No other HTTP stacks |
 | Serialization | kotlinx.serialization (JSON manifest, protobuf parts) | |
-| APK/DEX parsing | dexlib2 (candidate) or a custom minimal parser | Decided in spike S4. Check the license against the allowlist. |
+| APK/DEX parsing | dexlib2 (candidate) or a custom minimal parser, in Kotlin or, if admitted, in Rust | Decided in spike S4, which also measures a Rust arm against ADR-0008's admission criteria. Check dexlib2's license against the allowlist. |
 | On-device ML | LiteRT (formerly TensorFlow Lite) | Models are delivered in signed bundles |
 | QR | CameraX + ML Kit barcode scanning (bundled model) | A `foss` flavor would use ZXing (open decision #3, `docs/00-overview.md`, "Open decisions") |
 | Provenance | `c2pa-android` (Kotlin wrapper over the C2PA C API, minSdk 28) | Size impact measured in spike S6 |
-| Testing | JUnit, Turbine, MockK, Robolectric, Compose UI test, Macrobenchmark, Jazzer (fuzzing) | See `docs/04-quality.md` |
-| Static analysis | Android Lint, detekt, ktlint, CodeQL (Java/Kotlin) | See `docs/04-quality.md` ("CI (GitHub Actions)") |
+| Testing | JUnit, Turbine, MockK, Robolectric, Compose UI test, Macrobenchmark, Jazzer (fuzzing). Planned for Rust: `cargo test`, cargo-llvm-cov, cargo-fuzz, Miri, and differential tests against the Kotlin reference | See `docs/04-quality.md` and `docs/06-native-code.md` ("Gates") |
+| Static analysis | Android Lint, detekt, ktlint, CodeQL (Java/Kotlin). Planned for Rust: rustfmt, clippy, cargo-deny, cargo-vet, CodeQL (`rust`) | See `docs/04-quality.md` ("CI (GitHub Actions)") |
 
 ## Extensibility points
 
@@ -526,6 +618,7 @@ the Phase 0 scaffold did. Use current stable releases, and avoid alphas in
   which lets the AI guard and future detectors plug in without changing
   the orchestrator.
 - **Rules and models** are data in the intel bundle, versioned with
-  `minEngineVersion`.
+  `minEngineVersion`. A bundle carries data only, never native code, WASM
+  or other executables (`docs/06-native-code.md`, "Safety rules").
 - **Blocklist categories** are declared in the bundle manifest. The UI
   renders whatever categories the installed engine version supports.

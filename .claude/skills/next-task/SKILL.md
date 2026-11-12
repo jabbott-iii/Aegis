@@ -19,18 +19,22 @@ Requested task: `$ARGUMENTS` (empty means "pick the next unblocked task").
    - Skip a task whose remaining work is marked
      `⏳ needs <device or OEM>` when this session lacks that hardware.
      `adb devices` shows what is attached.
+   - Skip P0.10 (the native scaffold) until a task's admission evidence
+     selects Rust (ADR-0008; `docs/06-native-code.md`, "Admission
+     criteria"). That task then depends on P0.10, and P0.10 can start
+     once S8 is ticked.
    - Mention any task you skipped and why.
 4. Check the task's gates before you write code that relies on them:
    - **A `Proposed` ADR** (`docs/decisions.md`): until P0.9 (ADR review
      after the spikes), Phase 0 tasks and spikes go ahead on the `Proposed`
      ADRs. The spikes exist to test them (for example, ADR-0003 is
-     validated in S1–S3). After P0.9, if a task relies on an ADR that is
-     still `Proposed`, show the user its decision in two or three lines
-     and ask them to accept, change or reject it. Record the answer in its
-     `Status` line and in its row of the index at the top of
-     `docs/decisions.md`, plus the status line above the index. If they
-     changed the decision, revise the ADR in place with a dated note
-     (`/record-decision`, step 4).
+     validated in S1–S3, and ADR-0008 in S4 and S8). After P0.9, if a
+     task relies on an ADR that is still `Proposed`, show the user its
+     decision in two or three lines and ask them to accept, change or
+     reject it. Record the answer in its `Status` line and in its row of
+     the index at the top of `docs/decisions.md`, plus the status line
+     above the index. If they changed the decision, revise the ADR in
+     place with a dated note (`/record-decision`, step 4).
    - **An open decision** (`docs/00-overview.md`, "Open decisions"): show
      it the same way and ask the owner to decide first. For example, #8
      must be settled before the first of `engine:scanner`, `engine:ml`,
@@ -41,7 +45,17 @@ Requested task: `$ARGUMENTS` (empty means "pick the next unblocked task").
    - **A spike:** work that waits on one stays blocked until the spike's
      task is ticked. AI Crawler Shield copy waits on S3, route caps wait
      on S2, and the foreground-service type waits on S1 (`AGENTS.md`, "How
-     to work here").
+     to work here"). The native scaffold, P0.10, waits on S8.
+   - **Rust:** this check doesn't apply to S8 or to S4's Rust arm, which
+     are throwaway spike code in `spikes/` that gathers the evidence
+     (`/run-spike`, step 2; S4's prototype doesn't need S8), or to
+     P0.10's hello-JNI scaffold. For any other task, before choosing Rust
+     for any part of it, check A1–A6 (`docs/06-native-code.md`,
+     "Admission criteria"). Kotlin is the default: if the evidence isn't
+     in the task's `Note:` lines, write it in Kotlin. If it is, show the
+     evidence to the user, and with their agreement add P0.10 to the
+     task's `Depends` line. If the user names P0.10 before any task has
+     selected Rust, tell them so and ask before starting it.
 5. Tell the user in one or two sentences which task you're starting and
    how you plan to approach it. Then create a task list. Its last item is
    "Verify and report".
@@ -64,24 +78,33 @@ Requested task: `$ARGUMENTS` (empty means "pick the next unblocked task").
 
 - Do exactly what the task's `Do` lines and acceptance criteria require.
   Nothing else: no unrelated refactors, renames or dependency bumps.
-- **A spike (S1–S7)?** Read `.claude/skills/run-spike/SKILL.md` and its
+- **A spike (S1–S8)?** Read `.claude/skills/run-spike/SKILL.md` and its
   `template.md`, and follow their steps. You can't invoke `/run-spike`
   yourself. The spike's `Verify` line is met by the write-up in
   `docs/spikes/S<n>-<slug>.md`.
 - **Requirement work (FR-*, NFR-*)?** Follow `/implement-requirement` for
   each requirement ID the task names.
 - **A new module?** Follow `/new-module`.
+- **Rust?** Only after the admission check in step 1. Rust code follows
+  `docs/06-native-code.md`, and a new crate follows `/new-module` (step
+  6).
 - **A permission, special access, exported component or foreground
   service type?** Follow `/add-permission`.
 - **New external data?** Follow `/add-intel-source`.
 - **A new dependency?** Follow `docs/02-dependency-policy.md` ("Before
   adding a dependency"). It goes in the version catalog with an allowed
   license, and `gradle/verification-metadata.xml` is regenerated with its
-  diff reviewed.
+  diff reviewed. A Rust crate follows `docs/02-dependency-policy.md`
+  ("Rust crates"): an exact pin in `[workspace.dependencies]`, an allowed
+  license, and a reviewed `native/Cargo.lock` diff.
 - **A design decision changed?** Run `/record-decision` and update the
   affected docs.
 - Write the tests the acceptance criteria call for, test first for engine
-  logic. Every parser gets a fuzz harness.
+  logic. Every parser gets a fuzz harness. Rust gets one on each side of
+  the boundary: a cargo-fuzz target, and a Jazzer harness for the
+  main-process validation of `:parser`'s AIDL results. The Kotlin result
+  decoder inside `:parser` gets a Jazzer harness too, plus
+  malformed-encoding tests (`docs/06-native-code.md`, "Gates").
 
 ## 4. Verify honestly
 
@@ -98,6 +121,12 @@ Requested task: `$ARGUMENTS` (empty means "pick the next unblocked task").
     `checkSourceRules` (no `-x test`, `abortOnError = false`, detekt
     baselines or `@Suppress`), and never delete or disable a test, to
     make a check pass, without the owner's explicit approval (rule 16).
+  - The same goes for the cargo gates: no `#[allow]` of a denied lint
+    (other than the documented `#![allow(clippy::print_stdout)]` in a
+    `build.rs`, which prints its `cargo:` instructions), no new
+    `deny.toml` exception or cargo-vet exemption, no dropped
+    `--locked`, and no `cargo update` without a reviewed `Cargo.lock`
+    diff.
 - Instrumented tests need an emulator or a device. If none is attached,
   they count as not run.
 - Criteria that need a device, OEM hardware, or manual observation:
@@ -117,7 +146,8 @@ Requested task: `$ARGUMENTS` (empty means "pick the next unblocked task").
 - Add brief indented `Note:` lines under the task where useful: versions
   chosen, measured numbers and the devices they came from, conventions
   chosen, and follow-ups for later tasks (`Note (from P0.8): …` under the
-  later task).
+  later task). A task that selects Rust records its admission evidence
+  (A1–A6) there and in the PR description.
 - Update the docs in the same change: the spec, and
   `docs/permissions-and-policy.md`, `docs/privacy.md` or
   `docs/threat-model.md` whenever their review triggers apply.

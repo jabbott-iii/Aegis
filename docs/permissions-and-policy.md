@@ -3,8 +3,8 @@
 Every permission, special access and sensitive API Aegis uses: the feature
 that needs it, when it is requested, what Google Play requires, and what
 Aegis does without it. It also covers the exported components, the
-prominent disclosures, the VpnService policy, the target SDK, distribution,
-and the draft Data safety answers.
+prominent disclosures, the VpnService policy, the target SDK, native code,
+distribution, and the draft Data safety answers.
 
 - **Draft:** re-check every Play policy reference before submission,
   because policies change.
@@ -123,6 +123,53 @@ before submission.
   - **Per-app VPN bypass screen:** a system-managed per-app VPN bypass
     screen. This may supersede Aegis's own bypass picker on API 37+, so
     evaluate it in S1.
+
+## Native code
+
+Native code needs no permission, special access or exported component, so
+it doesn't change the inventory above. Aegis already ships third-party
+native code: SQLCipher's `libsqlcipher.so`, DataStore's
+`libdatastore_shared_counter.so`, and `libandroidx.graphics.path.so`
+through Compose. ADR-0008 (*Proposed*) plans Rust libraries for measured
+hot paths, starting with `libaegis_parser.so` in `:parser`
+(`docs/06-native-code.md`). No Rust code exists yet. Three Play rules
+apply to all native code:
+
+- **16 KB page sizes.** Apps that target Android 15 (API 35) or higher must
+  support 16 KB memory page sizes on 64-bit devices on Google Play. Per
+  Android's page-size guide, checked on 2026-11-11, updates that don't
+  support them can't be released from **Feb 1 2027**; confirm the date in
+  Play Console. Aegis targets API 37, so its 64-bit libraries (arm64-v8a,
+  x86_64) must support 16 KB pages. Aegis's planned packaging gate checks
+  every packaged `.so`, 32-bit ones too. How the Rust build meets the rule
+  and how CI checks it is in `docs/06-native-code.md` ("Toolchain and
+  build", "Gates").
+  - **SQLCipher's libraries comply.** Checked on 2026-11-11 with readelf
+    on the `sqlcipher-android` 4.20.0 AAR: on all four ABIs it ships,
+    every LOAD segment is 0x4000-aligned and the RELRO end is
+    16 KB-aligned, with a SONAME and a GNU build ID. Re-check on each
+    SQLCipher bump.
+  - **So does a local release APK** (built 2026-11-07, checked
+    2026-11-11). All three libraries have 16 KB-aligned LOAD segments and
+    pass the RELRO rule on every ABI, and `zipalign -c -P 16 -v 4` passes.
+    Re-run both checks on the release build before submission, and
+    confirm the 16 KB status in Play Console.
+  - Until P0.10 sets `abiFilters`, the x86 libraries ship too.
+- **64-bit.** For each 32-bit ABI an app ships, it must also ship the
+  matching 64-bit ABI (armeabi-v7a with arm64-v8a, x86 with x86_64). The
+  libraries above ship all four ABIs, and the NFR-COMP-02 set that
+  P0.10's `abiFilters` will keep (arm64-v8a, armeabi-v7a, x86_64) also
+  complies. Every planned Rust library is built for all three
+  (`docs/06-native-code.md`, "Toolchain and build").
+- **No downloaded executable code.** Play's Device and Network Abuse policy
+  forbids downloading executable code (such as dex, JAR or `.so` files)
+  from a source other than Google Play. Native code ships only inside the
+  APK or AAB, and Aegis loads only libraries packaged there
+  (`System.loadLibrary`, never `System.load` from a path). Signed intel
+  bundles carry data only, never native code, WASM or other executables
+  (ADR-0006, ADR-0008). The policy exempts code run in a virtual machine
+  or an interpreter, so the ban on WASM and scripts in bundles is Aegis's
+  own rule (`docs/06-native-code.md`, "Safety rules").
 
 ## Distribution
 

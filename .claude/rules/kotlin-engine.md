@@ -28,6 +28,37 @@ deterministic, fast to test, and safe.
     configuration, including tests.
   - Whether `ai:guard` can be pure is still open (`docs/01-architecture.md`,
     "Dependency rules").
+- **Native code stays out of the pure modules** (ADR-0008, planned). When
+  a workload is admitted for Rust (`docs/06-native-code.md`, "Layout"):
+  - The pure module keeps the interface and the Kotlin reference
+    implementation, which JVM unit tests, fakes in `testing:common`, and
+    the differential tests use. It never declares `external fun` and never
+    calls `System.loadLibrary`.
+  - The Kotlin reference also ships in release builds, with the keep
+    rules it needs. When `:parser` dies during a native call or the
+    library fails to load, the scanner re-runs that file once with it in
+    a fresh `:parser`, and a caught Rust panic gets the same one-time
+    re-run (`.claude/rules/rust-native.md`).
+  - The JNI-backed implementation (the `external fun` declarations, the
+    `System.loadLibrary` call, and the result decoder) lives in the
+    Android adapter module that hosts the process. For `:parser`, P1.14
+    decides which module that is.
+  - Native calls run on an injected dispatcher (for example a
+    `limitedParallelism` view), one coarse call per job. Decode the result
+    once into Kotlin types, and map status codes to
+    `ParseResult.Rejected(reason)`. A caught panic's status code maps to
+    a `RejectReason` only if the Kotlin re-run also fails.
+  - For `:parser`, the adapter decodes the result inside `:parser`, and
+    only the plain feature structs cross AIDL. The main process validates
+    every AIDL result from `:parser` with limits before using it
+    (`.claude/rules/untrusted-input-parsers.md`).
+  - Coroutine cancellation doesn't stop native code, and neither does
+    `runInterruptible`. Pass the remaining time budget (in nanoseconds)
+    and a cancel handle into every call, and set the handle from the
+    cancellation path.
+  - The build doesn't check any of this yet. A later `checkSourceRules`
+    extension (P0.10) may restrict `external fun` and `System.loadLibrary`
+    to the adapter files; until then it is checked in review.
 - **Explicit API mode.** Every public declaration needs an explicit
   visibility and return type. Keep the public surface small and prefer
   `internal`.
@@ -77,10 +108,16 @@ deterministic, fast to test, and safe.
     table in `docs/features/malware-detection.md` ("Verdict aggregation").
   - No randomness, and nothing that depends on the network.
 - **Evidence is bounded and human-readable.** Keep evidence strings to 256
-  chars or fewer, and never include raw file, message, or page content.
+  Unicode scalar values or fewer (at most 1,024 UTF-8 bytes), and never
+  include raw file, message, or page content.
 - **Memory budgets** (NFR-PERF-04): 150 MB or less for scan peaks, and
   60 MB or less for the Shield at steady state. Prefer memory-mapped sorted
   hash arrays for large sets.
+  - Native allocations count. Measure peak memory including native
+    allocations, with the same metric for both implementations (for
+    example PSS from `dumpsys meminfo`, or memcg anonymous memory plus
+    swap), not the Java heap alone. NFR-PERF-04 doesn't define a metric
+    yet: S4 proposes one and the owner confirms it.
 - **Tests.**
   - Unit-test every public function.
   - Coverage must be at least 80% (NFR-MAINT-01). `./gradlew koverVerify`

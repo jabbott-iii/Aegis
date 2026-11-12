@@ -6,7 +6,9 @@ data between them), the components inside the processes, and the Gradle
 modules. They were drawn at commit `ff54f4b` (Phase 0) from the design in
 `docs/01-architecture.md`. At that commit only the Phase 0 foundation is
 built, so most of what is drawn is planned: it is drawn dashed and
-labelled "planned". View 4 draws the part that is built.
+labelled "planned". View 4 draws the part that is built. The planned Rust
+parts (ADR-0008, `Proposed`) were added on 2026-11-11 from
+`docs/06-native-code.md`; nothing built changed.
 
 ## Legend
 
@@ -19,7 +21,9 @@ labelled "planned". View 4 draws the part that is built.
 | White box with a dashed border | Planned: not built yet |
 | Solid arrow | Uses, reads, writes or depends on, as labelled |
 | Dotted arrow | Planned: not built yet |
+| Dotted line, no arrowhead | Planned, and not a dependency: the two ends correspond, as labelled |
 | "pure" | Pure Kotlin/JVM: one of the six modules that `checkModuleGraph` keeps free of Android |
+| "Rust" | Aegis's own native code, planned under ADR-0008 (`Proposed`): crates in the `native/` Cargo workspace, which is not a Gradle module |
 
 ## 1. System context
 
@@ -88,7 +92,7 @@ flowchart LR
     subgraph dev["Aegis on the device"]
         main["Main process<br/>Kotlin and Compose. Today the Phase 0 shell. Planned: UI, scan orchestration, WorkManager workers, intel client, audit"]
         shield[":shield process<br/>planned: AegisVpnService, DNS engine, route builder, event aggregation"]
-        parser[":parser process, isolatedProcess<br/>planned: APK, ZIP, DEX, manifest and media parsers, feature extraction. No permissions, no network access, no file-system access"]
+        parser[":parser process, isolatedProcess<br/>planned: APK, ZIP, DEX, manifest and media parsers, feature extraction. No permissions, no network access, no file-system access<br/>Rust, planned: may load libaegis_parser.so if S4 and ADR-0008 admit it"]
         settings[("Settings DataStore<br/>files/datastore/settings.preferences_pb, multi-process, choices only")]
         secrets[("Database secrets<br/>noBackupFilesDir/aegis-secrets/, one wrapped secret per database")]
         appdb[("app.db<br/>Room on SQLCipher: planned")]
@@ -134,6 +138,9 @@ flowchart LR
 - `:shield` is its own process so that the VPN survives UI crashes and
   stays small. `:parser` is isolated so that a crash or exploit while
   parsing hostile input is contained.
+- `:parser` is the only process that may load Aegis's own Rust code,
+  `libaegis_parser.so` (planned, ADR-0008). Rust in the main process or in
+  `:shield` needs its own ADR (`docs/01-architecture.md`, "Processes").
 - Secrets are created under a file lock, because the main process and
   `:shield` can both start first.
 - Settings aren't encrypted, so they hold only choices: booleans, numbers,
@@ -160,7 +167,7 @@ flowchart LR
         db[("app.db<br/>encrypted")]
     end
     subgraph parser[":parser, isolated"]
-        apk["ApkAnalyzer<br/>manifest, DEX, native code, archives, within size, entry and time limits"]
+        apk["ApkAnalyzer<br/>manifest, DEX, native libraries and archives of the scanned app, within size, entry and time limits"]
     end
     subgraph shield[":shield process"]
         vpn["AegisVpnService<br/>split-routed TUN, packet loop, revocation, coexistence"]
@@ -196,6 +203,13 @@ flowchart LR
 - Detectors implement `Detector.evaluate(target, ctx)`, which returns a
   list of `Signal`s, so the AI guard and future detectors plug in without
   changing the orchestrator.
+- If S4 and ADR-0008's admission criteria select Rust, `ApkAnalyzer` may
+  be backed by `libaegis_parser.so` inside `:parser`, behind the same AIDL
+  interface and limits (planned; `docs/06-native-code.md`, "JNI bridge").
+  If `:parser` dies during a native call or the library fails to load, the
+  scanner re-runs that file once with the Kotlin reference in a fresh
+  `:parser`, and a caught Rust panic gets the same single re-run
+  (`docs/01-architecture.md`, "Security architecture of Aegis itself").
 - `diagrams/scan-sequence.md`, `diagrams/dns-lookup-sequence.md` and
   `diagrams/intel-update-sequence.md` follow these components through
   their flows.
@@ -262,7 +276,9 @@ flowchart TB
 The Gradle modules by group, with the dependency rules drawn as arrows.
 The seven modules of Phase 0 are built. The rest are added with
 `/new-module` when their phase starts. `docs/01-architecture.md`
-("Dependency rules") has every rule that `checkModuleGraph` enforces.
+("Dependency rules") has every rule that `checkModuleGraph` enforces. The
+planned `native/` Cargo workspace is drawn too, though it isn't a Gradle
+module.
 
 ```mermaid
 flowchart TB
@@ -301,6 +317,9 @@ flowchart TB
         n_tcommon["testing:common<br/>fakes, test dispatchers, fixtures loader"]
         n_fixtures["testing:fixtures<br/>benign fixture APKs that emulate risky profiles, never real malware"]
     end
+    subgraph g_native["native: planned, a Cargo workspace, not a Gradle module"]
+        n_native["native/<br/>Rust, ADR-0008: core crates in crates/, JNI bridge crates in jni/, such as jni/parser for libaegis_parser.so. Built through aegis.android.rust"]
+    end
     tink["Tink<br/>com.google.crypto.tink"]
     okhttp["OkHttp<br/>com.squareup.okhttp3"]
 
@@ -310,12 +329,13 @@ flowchart TB
     n_security -->|"the only module that touches Tink"| tink
     n_client -.->|"allowed: bundle downloads"| okhttp
     n_dns -.->|"allowed: the DoH upstream"| okhttp
+    n_native -.-|"planned: crates/apk mirrors engine:apk, not a dependency. The Android module that hosts :parser loads the .so"| n_apk
 
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
     classDef external fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
     classDef planned fill:#ffffff,stroke:#888888,stroke-dasharray: 5 5,color:#555555
     class n_app,n_common,n_model,n_data,n_security,n_ui,n_tcommon component
-    class n_feature,n_scanner,n_apk,n_sig,n_heur,n_ml,n_vpn,n_dns,n_guard,n_client,n_pipeline,n_fixtures planned
+    class n_feature,n_scanner,n_apk,n_sig,n_heur,n_ml,n_vpn,n_dns,n_guard,n_client,n_pipeline,n_fixtures,n_native planned
     class tink,okhttp external
 ```
 
@@ -326,12 +346,17 @@ flowchart TB
   network rule are reviewed by hand.
 - A pure module never applies an Android plugin and never reaches an
   Android module or library on a production classpath.
+- `native/` is a Cargo workspace, so `checkModuleGraph` doesn't see it.
+  Core crates forbid `unsafe`, and only bridge crates use `unsafe` and the
+  `jni` crate. The pure module keeps the Kotlin interface and never loads
+  the library. The Android module that hosts `:parser`, which P1.14 picks,
+  loads it (`docs/01-architecture.md`, "Dependency rules").
 - A built module may still hold only part of what its box lists.
 
 ## The modules
 
-Every module in the layout, whether it exists at `ff54f4b`, and what kind
-of module it is.
+Every module in the layout, plus the planned `native/` Cargo workspace,
+whether it exists at `ff54f4b`, and what kind of module it is.
 
 | Module | Path | Status | Kind | Holds |
 | :- | :- | :- | :- | :- |
@@ -354,6 +379,7 @@ of module it is.
 | `feature:dashboard`, `feature:scan`, `feature:shield`, `feature:ai`, `feature:audit`, `feature:onboarding`, `feature:settings` | `feature/*` | Planned | Compose UI with ViewModels | The screens. Feature modules never depend on each other |
 | `tools:intel-pipeline` | `tools/intel-pipeline` | Planned | JVM CLI run in CI | Fetch → normalize → validate → compile → sign |
 | `testing:fixtures` | `testing/fixtures` | Planned | Fixture APKs, which will need their own convention plugin | Benign fixture APKs that emulate risky profiles (never real malware) |
+| `native/` (not a Gradle module) | `native` | Planned (P0.10, started when a workload is admitted) | Cargo workspace (Rust, ADR-0008), built through `aegis.android.rust` | Core crates in `native/crates/<name>` and JNI bridge crates in `native/jni/<process>`, such as `native/jni/parser` for `libaegis_parser.so` |
 
 ## Sources
 
@@ -366,3 +392,5 @@ of module it is.
 - `core/data/src/main/kotlin/io/github/jabbottiii/aegis/core/data/database/EncryptedDatabaseFactory.kt`,
   for the factory's use of the secret store
 - `app/src/main/AndroidManifest.xml`, for the app shell's one process
+- `docs/06-native-code.md`: "Layout" and "JNI bridge", and
+  `docs/decisions.md` (ADR-0008), for the planned Rust parts

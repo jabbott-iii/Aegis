@@ -47,10 +47,18 @@ specs are ADR-0006, `docs/data-sources.md`, and
 
   Then stage, rename atomically, and keep `previous`. An expired bundle is
   still used, with a warning. It is never discarded.
+- **Bundles carry data only.** Never native code (`.so`), DEX, JAR, WASM,
+  or any other executable, and no rule format that loads code: rules are
+  declarative data that the engine interprets.
+  - Play's Device and Network Abuse policy forbids downloading executable
+    code from outside Play (ADR-0006; ADR-0008).
+  - Rust doesn't read bundle files. That would need its own decision.
 - **Crypto:** use Tink primitives through `core:security` only.
   - Never hand-roll Ed25519 or AEAD.
   - Never compare MACs or signatures with `==`.
   - Never log key material or signatures.
+  - Never use a Rust crypto or hashing crate for any of this
+    (`docs/06-native-code.md`, "Safety rules").
 - **Tests:**
   - Cover a tampered signature, a wrong key ID, a revoked key, an expired
     delegation, a rollback attempt, a truncated part, and power loss during

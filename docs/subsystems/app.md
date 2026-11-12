@@ -62,6 +62,10 @@ here.
   that remains in a release build (`-assumenosideeffects` in
   `proguard-rules.pro`), on top of `LogPolicy.RELEASE`
   (`docs/privacy.md`, "Logging").
+- **Native code never writes here directly.** Rust code (planned,
+  ADR-0008) never prints or logs. It returns event codes and counts, which
+  Kotlin logs through the facade, so they reach this sink like any other
+  record (`docs/06-native-code.md`, "Safety rules").
 
 ## Manifest and platform configuration
 
@@ -137,6 +141,39 @@ here.
   (`.claude/rules/kotlin-engine.md`).
 - **Baseline profile** in Phase 7, for the cold-start budget (NFR-PERF-03:
   ≤ 1.0 s to an interactive dashboard).
+- **Native libraries** (P0.10, started only once a workload is admitted
+  under ADR-0008, which is *Proposed*). Aegis has no native code of its
+  own, but three third-party libraries already ship: `libsqlcipher.so`,
+  `libdatastore_shared_counter.so` and `libandroidx.graphics.path.so`
+  (`docs/06-native-code.md`, "Status"). P0.10 brings the items below
+  (`docs/06-native-code.md`, "Toolchain and build"). The `ndk`
+  settings and the NDK version come from `aegis.android.application`,
+  never from `app/build.gradle.kts`:
+  - `ndk.abiFilters` listing exactly arm64-v8a, armeabi-v7a and x86_64
+    (NFR-COMP-02), which also stops the x86 copies of those three
+    libraries from shipping;
+  - `release { ndk.debugSymbolLevel = SYMBOL_TABLE }`, which puts
+    `native-debug-symbols.zip` in the AAB for Play;
+  - `packaging.jniLibs.useLegacyPackaging` left unset, so libraries stay
+    uncompressed and page-aligned at minSdk 29, and
+    `android:extractNativeLibs` never set;
+  - a keep rule (or a Jetpack `@Keep`) for the JNI-backed class and all its
+    native methods: AGP's default rules keep the names of native methods
+    and their classes, but don't stop R8 from removing native methods that
+    look unused, which `RegisterNatives` in `JNI_OnLoad` then can't find;
+  - the Kotlin reference implementation in release builds too, with any
+    keep rules it needs, as the fallback when native code fails
+    (`engine-apk.md`, "Native implementation (Rust, planned)");
+  - the NDK version pinned in `gradle/libs.versions.toml` and read only by
+    the convention plugins (`aegis.android.application` for `app`,
+    `aegis.android.rust` for the Cargo build); Aegis sets none today;
+  - if `:parser`'s host module doesn't exist yet (P1.14), the hello-JNI
+    smoke-test library, packaged in `app` and loaded from an isolated
+    service declared only in `app`'s androidTest manifest; the first
+    Rust-backed task moves it;
+  - a 16 KB page-size emulator image (API 35 or later) for the
+    instrumented smoke tests, beside API 29 and API 37
+    (`docs/06-native-code.md`, "Gates").
 
 ## Tests
 

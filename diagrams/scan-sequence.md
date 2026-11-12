@@ -6,7 +6,9 @@ process and the isolated `:parser` process, and how scheduled and
 user-started full scans run. They were drawn at commit `ff54f4b` (Phase 0)
 from `docs/01-architecture.md`. None of it is built yet: the `engine:*`
 modules, `ai:guard`, the `feature:*` modules and the `:parser` process are
-all planned.
+all planned. The notes on Rust and its Kotlin fallback, and the check of
+`:parser`'s results in section 2 (ADR-0008, `Proposed`) were added on
+2026-11-11.
 
 How to read them:
 
@@ -88,7 +90,9 @@ sequenceDiagram
     Note over P: a decisive result stops here
     P->>X: analyze(PFD base.apk + splits) over AIDL
     X->>X: parse within size, entry and time limits
+    Note over X: may call Rust (libaegis_parser.so) through JNI, one call per file. Planned, ADR-0008
     X-->>P: features (manifest, DEX refs, natives), never raw content
+    P->>P: validate the features with limits (counts, lengths, enum ranges, evidence ≤ 256 Unicode scalar values, at most 1,024 UTF-8 bytes) before using them
     P->>G: AI SDK fingerprints (static features)
     G-->>P: signals
     P->>P: ML score
@@ -106,6 +110,28 @@ sequenceDiagram
   fingerprints need the static features, so they run after it.
 - **The parser's limits:** max entries, max uncompressed size, a
   compression-ratio guard against zip bombs, and timeouts.
+- **The parser may be Rust-backed** (planned, ADR-0008). If S4 and the
+  admission criteria select Rust, `ApkAnalyzer` calls `libaegis_parser.so`
+  through JNI inside `:parser`, once per file, behind the same AIDL
+  interface and limits. The Kotlin JNI adapter inside `:parser` decodes the
+  library's result with its own limits, and only plain feature structs
+  cross AIDL (`docs/06-native-code.md`, "JNI bridge").
+- **A native failure falls back to Kotlin** (planned, ADR-0008). If
+  `:parser` dies during the native call, or `libaegis_parser.so` fails to
+  load, the scanner re-runs that file once with the Kotlin reference in a
+  fresh `:parser`. A caught Rust panic, where `:parser` survives and the
+  bridge returns a status code, gets the same single re-run. The dashboard
+  shows degraded protection only when the library fails to load, since
+  every file then takes the Kotlin path. A native crash adds no signal of
+  its own: if the Kotlin re-run also fails, the file is *Unscannable*, and
+  the existing verdict rules apply unchanged, including the rule that
+  makes an *Unscannable* sideloaded app *Suspicious*.
+- **The main process checks what `:parser` returns,** Rust-backed or not.
+  A compromised `:parser` controls everything it returns, so validating
+  each result with limits is the parser at the `:parser` boundary
+  (`docs/01-architecture.md`, "Security architecture of Aegis itself").
+- **"Natives"** in the features are the scanned app's native libraries,
+  not Aegis's own.
 - **Detectors plug in.** Each implements
   `Detector { suspend fun evaluate(target: ScanTarget, ctx: DetectionContext): List<Signal> }`,
   so the AI guard and future detectors join the pipeline without changes
@@ -157,3 +183,4 @@ sequenceDiagram
 - `docs/01-architecture.md`: "Processes", "Components", "Key flows" ("New
   app installed"), "Data model", "Background execution", "Security
   architecture of Aegis itself", "Extensibility points"
+- `docs/06-native-code.md`: "JNI bridge", for the planned Rust note

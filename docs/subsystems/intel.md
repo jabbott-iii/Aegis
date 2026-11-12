@@ -61,7 +61,8 @@ The step-by-step sequence is in `docs/01-architecture.md` ("Intel update").
 - **Never lose protection.** An update failure never removes existing
   protection: the last good bundle is kept (NFR-REL-02).
 - **Reading parts:** both the main process and `:shield` memory-map bundle
-  parts read-only.
+  parts read-only. Native code doesn't read bundle files; that would need
+  its own decision (ADR-0008, `docs/06-native-code.md`, "Safety rules").
 - **Transport:** an HTTPS GET with no identifiers (NFR-PRIV-01) from static
   hosting such as GitHub Releases or a CDN. The Network Security Config
   disables cleartext and trusts only system CAs. Integrity comes from the
@@ -120,6 +121,11 @@ The step-by-step sequence is in `docs/01-architecture.md` ("Intel update").
   `intel/`.
 - `.claude/rules/intel-pipeline.md` applies to `tools/intel-pipeline/**`
   and `intel/**`.
+- Bundles carry data only: never native code, WASM or other executables.
+  Play's Device and Network Abuse policy forbids downloading executable
+  code from outside Play, and ADR-0006's bundles stay data. Rules ship as
+  declarative data that `engine:heuristics` interprets, never as code to
+  load (`docs/06-native-code.md`, "Safety rules").
 - `intel:client` isn't one of the six pure modules, so it gets no explicit
   API mode or coverage gate from the build until open decision #8 is
   settled. Ask the owner before creating it.

@@ -93,8 +93,9 @@ ML classifier and the false-positive corpus.
 - **Deterministic.** Verdicts come from IOCs, rules or fixed-threshold
   classifiers. No randomness, nothing that depends on the network, and no
   LLM in the verdict path (`AGENTS.md` rule 3, ADR-0005).
-- **Evidence is bounded and human-readable:** at most 256 characters, and
-  never raw file, message or page content.
+- **Evidence is bounded and human-readable:** at most 256 Unicode scalar
+  values (at most 1,024 UTF-8 bytes), and never raw file, message or page
+  content.
 - **Memory:** at most 150 MB for scan peaks (NFR-PERF-04). Prefer
   memory-mapped sorted hash arrays for large sets.
 - **Engine conventions** (`.claude/rules/kotlin-engine.md`): explicit API
@@ -128,7 +129,7 @@ ML classifier and the false-positive corpus.
 | ML model size | At most 5 MB |
 | ML latency | At most 50 ms per app |
 | ML false-positive rate at the threshold | At most 0.1% on the benign corpus |
-| Evidence string | At most 256 characters |
+| Evidence string | At most 256 Unicode scalar values (at most 1,024 UTF-8 bytes) |
 
 ## Tests
 

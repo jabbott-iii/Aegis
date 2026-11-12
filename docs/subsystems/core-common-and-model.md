@@ -120,6 +120,10 @@ import. The one adapter allowed to log is `app`'s `LogcatSink`.
   database, file, setting or key material. `LogArea` has one constant per
   part of Aegis: `APP`, `DATA`, `SECURITY`, `SCANNER`, `INTEL`, `SHIELD`,
   `AI_GUARD` and `AUDIT`.
+- **Native code logs through Kotlin.** Rust code (planned, ADR-0008) never
+  prints or logs. It returns event codes and counts in its result, and the
+  Kotlin side logs them as `LogEvent` constants with `Long` values, so the
+  rules above hold for them too (`docs/06-native-code.md`, "Safety rules").
 
 ## Parse results
 
@@ -130,6 +134,11 @@ import. The one adapter allowed to log is `app`'s `LogcatSink`.
 - `map` returns a rejection unchanged without calling its transform.
 - When static parsing fails on a limit, the verdict is *Unscannable*
   (`docs/features/malware-detection.md`, "Verdict aggregation").
+- A native parser (planned, ADR-0008) returns typed status codes, never a
+  panic payload or other text, and its Kotlin side maps each rejection
+  code to a `RejectReason`. The decoder of its result encoding, in
+  `:parser`, returns `ParseResult.Rejected` on a bad encoding
+  (`docs/06-native-code.md`, "JNI bridge").
 
 ## Dispatchers
 
@@ -167,6 +176,10 @@ Both modules follow `.claude/rules/kotlin-engine.md`:
   visibility and return type. Keep the public surface small.
 - **Compiled against the JDK 17 API** (`-Xjdk-release=17`), so nothing
   slips in that Android can't run.
+- **No native code.** Like every pure module, neither declares
+  `external fun` or calls `System.loadLibrary`; JNI-backed implementations
+  live in Android adapter modules (ADR-0008, `docs/06-native-code.md`,
+  "Layout"). P0.10 may extend `checkSourceRules` to enforce this.
 
 ## Invariants
 
@@ -200,3 +213,9 @@ Both modules follow `.claude/rules/kotlin-engine.md`:
 - **NFR-MAINT-01 outside the pure modules.** `aegis.jvm.engine` gives only
   the six pure modules explicit API mode and the coverage gate
   (`docs/00-overview.md`, "Open decisions" #8).
+- **Which `RejectReason` a caught native panic maps to.** ADR-0008 turns a
+  panic into a status code. That code gets the same one-time Kotlin re-run
+  as a crash, and maps to a `RejectReason` only if the re-run also fails
+  (`engine-scanner.md`, "Verdict aggregation"). The current constants
+  describe the input, not a fault in the parser, and a new constant would
+  change this module's public API.

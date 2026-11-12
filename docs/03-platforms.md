@@ -20,13 +20,29 @@ spikes").
 | minSdk | 29 (Android 10) | ADR-0007, NFR-COMP-01 |
 | compileSdk | 37 (`platforms;android-37.0`) | ADR-0007, NFR-COMP-01 |
 | targetSdk | 37 (Android 17). It never falls below Play's current minimum (API 36 since Aug 31 2026) | ADR-0007, NFR-COMP-01, `docs/permissions-and-policy.md` ("Target SDK and platform") |
-| ABIs | arm64-v8a (primary), armeabi-v7a, and x86_64 (emulators and Chromebooks) | NFR-COMP-02 |
+| ABIs | arm64-v8a (primary), armeabi-v7a, and x86_64 (emulators and Chromebooks). Every native library is built for all three, as explained below the table | NFR-COMP-02 |
+| Rust targets (planned) | `aarch64-linux-android`, `armv7-linux-androideabi`, and `x86_64-linux-android`, linked for API 29 (the minSdk) | ADR-0008, `docs/06-native-code.md` ("Toolchain and build") |
+| Native page size | 64-bit native libraries support 16 KB pages: 16 KB-aligned ELF LOAD segments, stored uncompressed and 16 KB zip-aligned in the APK ("Play policy constraints") | ADR-0008, `docs/06-native-code.md` ("Toolchain and build") |
 | Bytecode | Java 17 for every module | ADR-0007 |
 | Devices we test on | See `docs/04-quality.md` ("Device matrix") | — |
 
 The SDK levels live in `gradle/libs.versions.toml` (`sdk-min`,
 `sdk-compile`, `sdk-target`). Only the convention plugins read them; module
 build files and module manifests never set them.
+
+**ABIs and native code.** Today Aegis's only native code is third-party:
+SQLCipher's `libsqlcipher.so`, DataStore's `libdatastore_shared_counter.so`
+and Compose's `libandroidx.graphics.path.so` (`docs/06-native-code.md`,
+"Status"). Aegis sets no `abiFilters`, so AGP packages every ABI its
+dependencies ship, and all three also ship an `x86` library. Play shows
+an app with native libraries only on devices that support one of its
+ABIs, and installs it on all of them. A Rust library missing for one of
+those ABIs would fail at `System.loadLibrary`, so every Rust library
+(planned, ADR-0008) is built for all three NFR-COMP-02 ABIs. x86_64 is
+also the ABI of CI's emulators. P0.10 sets `ndk.abiFilters` to exactly
+those three, in the `aegis.android.application` convention plugin rather
+than in `app`'s build file. That also stops the three `x86` libraries
+from shipping (`docs/05-release.md`, "Native libraries").
 
 The owner chose the package and minSdk 29 on 2026-11-01 (open decision #5
 in `docs/00-overview.md`, "Open decisions"). ADR-0007, which records those
@@ -73,9 +89,16 @@ choices with compileSdk and targetSdk 37, is still `Proposed`.
 | Android Studio | Latest stable | Bundles a JDK 21 (JBR), which counts only if you point Gradle at it | ADR-0007, `CONTRIBUTING.md` ("Development setup") |
 | Android SDK | The compileSdk platform, `platforms;android-37.0` | Set `ANDROID_HOME`, or `sdk.dir` in the gitignored `local.properties` | `CONTRIBUTING.md` ("Development setup") |
 | Device | An emulator or device running API 29 or newer | Needed for `connectedDebugAndroidTest` | `CONTRIBUTING.md` ("Development setup") |
+| Rust toolchain (planned) | An exact stable channel in `native/rust-toolchain.toml`: `profile = "minimal"`, `rustfmt` and `clippy`, the three Android targets, and `i686-unknown-linux-gnu` for the core crates' 32-bit host tests. Edition 2024; `rust-version` matches the pin | As of 2026-11-11 the current stable is 1.99.1, and 1.100.0 is expected about 2026-11-12. P0.10 picks the pin. A bump is deliberate and reviewed like a dependency bump, and re-checks the standard library's licenses (`docs/02-dependency-policy.md`, "The toolchain exception"). Rust's Android targets are Tier 2, and Rust supports the latest LTS NDK | ADR-0008, `docs/06-native-code.md` ("Toolchain and build") |
+| Rust nightly (planned) | A dated `nightly-YYYY-MM-DD`, for the fuzz and Miri jobs only | Never builds what ships. `native/fuzz/` is a workspace of its own, with its own `Cargo.lock` and `rust-toolchain.toml`. An exception to the stable-only rule ("Rules" below) | ADR-0008 (the owner's decision of 2026-11-11) |
+| Android NDK (planned) | Pinned exactly in `gradle/libs.versions.toml` and read only by the convention plugins (AGP's `ndkVersion`). Proposed: r30 LTS, `30.0.16248370` | Aegis sets no NDK version today, and AGP 9.5 uses 28.2.13676358 when none is set. S8 confirms the choice. NDK r28 and later link 64-bit libraries 16 KB-aligned by default. A bump re-checks the licenses of the LLVM runtime it links in (`docs/02-dependency-policy.md`, "The toolchain exception") | ADR-0008, `docs/06-native-code.md` ("Toolchain and build") |
+| Cargo host tools (planned) | cargo-deny, cargo-vet, cargo-llvm-cov, cargo-fuzz, and a notices generator, each at an exact version | Installed with `cargo install --locked <tool>@<exact version>`, or in CI with a SHA-pinned action that verifies checksums; never `curl … \| sh`, and never from inside the Gradle build. Current releases on 2026-11-11: cargo-deny 0.20.2, cargo-vet 0.10.3, cargo-llvm-cov 0.9.1, cargo-fuzz 0.13.2. cargo-ndk 4.1.2 is the fallback if S8 finds plain Cargo impractical | ADR-0008, `docs/02-dependency-policy.md` ("Rust crates") |
 
 The table's versions were read from the catalog and the wrapper on
-2026-11-07. `gradle/libs.versions.toml` stays the source of truth.
+2026-11-07. `gradle/libs.versions.toml` stays the source of truth. The
+Rust, nightly, NDK, and Cargo host tool rows are planned (ADR-0008,
+*Proposed*): nothing in the build reads them yet, and their versions are
+releases checked on 2026-11-11, not pins.
 
 **Prerequisites** (also in `CONTRIBUTING.md`, "Development setup"):
 
@@ -91,19 +114,41 @@ The table's versions were read from the catalog and the wrapper on
 - **`.gitignore`** already excludes `local.properties`, keystores (`*.jks`,
   `*.keystore`), `google-services.json`, and build outputs. Keep it that
   way.
+- **Rust (planned, from P0.10).** Nothing is needed until `native/`
+  exists. Then install rustup and the pinned toolchain yourself; the
+  build never installs either. `native/rust-toolchain.toml` names the
+  pinned toolchain and its targets: the three Android targets, and
+  `i686-unknown-linux-gnu` for the core crates' 32-bit host tests. Those
+  tests also need a 32-bit libc and linker (for example `gcc-multilib`).
+  CI installs them; locally the 32-bit test is optional. The
+  `aegis.android.rust` task sets `RUSTUP_AUTO_INSTALL=0`, so a build
+  without that toolchain fails with a message naming it instead of
+  downloading it (S8 verifies this). Install the NDK through `sdkmanager`
+  once P0.10 pins it.
 
 **Rules** (ADR-0007):
 
 - **Stable releases only.** Versions are the latest stable releases at
   scaffold time. No alpha toolchain until it is needed and reviewed.
+  - **Exception (planned):** a pinned, dated nightly Rust toolchain runs
+    only the fuzz and Miri jobs, never a build that ships. The owner
+    decided this on 2026-11-11, and ADR-0008 (*Proposed*) records it as an
+    exception to ADR-0007. An HWASan build variant would need the
+    exception extended, so it stays in the backlog (`docs/roadmap.md`,
+    "Backlog"; `docs/06-native-code.md`, "Gates").
 - **Every version in the catalog.** Every version lives in
   `gradle/libs.versions.toml`, and convention plugins in `build-logic/`
   apply them (`docs/01-architecture.md`, "Convention plugins").
+  - **Rust is the planned exception:** the toolchain is pinned in
+    `native/rust-toolchain.toml`, and crates in `native/Cargo.toml` and
+    `native/Cargo.lock`. The NDK version goes in the catalog
+    (`docs/02-dependency-policy.md`, "Rust crates").
 - **Strict SHA-256 dependency verification** applies to every build, and
   repository content filters limit each repository to the groups it must
   serve. The build should download nothing a person hasn't reviewed
   (NFR-SEC-07). `docs/02-dependency-policy.md` ("Dependency verification")
-  says how to regenerate the metadata.
+  says how to regenerate the metadata. For Rust crates (planned), the
+  committed `native/Cargo.lock` and `--locked` builds play that role.
 - **Not used**, and why:
   - A daemon on JDK 25 with detekt 2.0 alpha: it would put alpha tooling
     on the main quality gate.
@@ -111,6 +156,10 @@ The table's versions were read from the catalog and the wrapper on
     plugin and a JDK download at build time that nobody reviews.
   - `org.jetbrains.kotlin.android` with `android.builtInKotlin=false`: AGP 9
     deprecates that path.
+  - A third-party Rust Gradle plugin (ADR-0008, *Proposed*): Mozilla's
+    rust-android-gradle uses AGP APIs that AGP 9 hides, and MatrixDev's
+    can run `curl https://sh.rustup.rs | sh` inside the build. The
+    planned in-repo `aegis.android.rust` plugin calls Cargo itself.
 - **Follow-up:** move to detekt 2.x once it is stable, then re-check the
   JDK 21 constraint.
 
@@ -124,7 +173,7 @@ The table's versions were read from the catalog and the wrapper on
 | Enabled privileged components | Heuristics, the privilege audit, and the agent guard | Services declaring `BIND_ACCESSIBILITY_SERVICE`, `BIND_NOTIFICATION_LISTENER_SERVICE`, or `BIND_DEVICE_ADMIN`, and which are enabled: `AccessibilityManager.getEnabledAccessibilityServiceList`, `NotificationManagerCompat.getEnabledListenerPackages`, `DevicePolicyManager.getActiveAdmins`, and an `AccessibilityManager` state listener while the process is alive. Apps that declare `isAccessibilityTool` and come from Play don't trigger the agent-guard alert | `docs/features/malware-detection.md` ("Detection pipeline"), `docs/features/ai-threat-defense.md` ("AI-3. Agent guard") |
 | Special access held by other apps | The privilege audit (FR-AUD-02) | Only what the manifest requests: `SYSTEM_ALERT_WINDOW`, `REQUEST_INSTALL_PACKAGES`, `MANAGE_EXTERNAL_STORAGE`, `PACKAGE_USAGE_STATS`. A third-party app can't reliably see whether another app was *granted* special access, so the audit labels these "can request" | `docs/features/device-security-audit.md` ("Privacy and privilege audit (FR-AUD-02)") |
 | Uninstall | Remediation (FR-SCAN-08) | `PackageInstaller.uninstall` with `REQUEST_DELETE_PACKAGES`, a normal permission; the system shows a confirmation. Fallback: a deep link to app info. An active device admin is deactivated first, through a guided deep link | `docs/features/malware-detection.md` ("Remediation"), `docs/permissions-and-policy.md` ("Permission inventory") |
-| Isolated parsing | Hostile APK, DEX, and media input (NFR-SEC-02) | A non-exported service with `android:process=":parser"` and `android:isolatedProcess="true"`: no permissions, no network access, no file-system access. Input arrives as `ParcelFileDescriptor`s over AIDL. At most 2 analyses run at once, reduced to 1 in thermal throttling or battery saver | `docs/01-architecture.md` ("Processes"), `docs/features/malware-detection.md` ("Performance") |
+| Isolated parsing | Hostile APK, DEX, and media input (NFR-SEC-02) | A non-exported service with `android:process=":parser"` and `android:isolatedProcess="true"`: no permissions, no network access, no file-system access. Input arrives as `ParcelFileDescriptor`s over AIDL. At most 2 analyses run at once, reduced to 1 in thermal throttling or battery saver. If ADR-0008 admits a Rust parser, `:parser` loads `libaegis_parser.so` from the APK with `System.loadLibrary`; S8 checks that it loads in an `isolatedProcess` service on API 29, API 37, and a 16 KB emulator image | `docs/01-architecture.md` ("Processes"), `docs/features/malware-detection.md` ("Performance"), ADR-0008 |
 | Device-wide network hook | Shield DNS filter and prefix blocking (FR-NET-01) | `VpnService`, a non-root app's only device-wide network hook, in `:shield`. The system binds it through `BIND_VPN_SERVICE`; the user consents through `VpnService.prepare()`. `VpnService.protect()` keeps Aegis's own upstream sockets out of the tunnel. `addDisallowedApplication` bypasses an app | ADR-0003, `docs/features/network-protection.md` ("Design") |
 | Per-app attribution | Blocked lookups per app (FR-NET-03) | `ConnectivityManager.getConnectionOwnerUid(IPPROTO_UDP, src, dst)`, API 29+, available to the active VPN app. Cached per 5-tuple for 30 s; its cost is measured in S1 | `docs/features/network-protection.md` ("Design") |
 | Coexistence detection | Explain conflicts (FR-NET-05) | Another VPN: the active network has `TRANSPORT_VPN` and Aegis isn't its owner. Private DNS: `LinkProperties.isPrivateDnsActive()` and `getPrivateDnsServerName()` (API 28+) show strict mode | `docs/features/network-protection.md` ("Coexistence and settings interactions") |
@@ -214,6 +263,16 @@ exactly those terms (`docs/requirements.md`, "Users and context").
 - **No system settings changes.** The audit is advisory: Aegis cannot
   change system settings itself (`docs/features/device-security-audit.md`,
   "Summary").
+- **Native hardening comes from the platform** (relevant once Rust ships,
+  ADR-0008). Rust libraries use the system allocator, bionic's malloc,
+  which is Scudo on Android 11 and later, except on low-memory devices,
+  which still use jemalloc. Scudo aborts the process when it detects heap
+  corruption. On Android 14 and later, an app that doesn't set
+  `android:gwpAsanMode` gets recoverable GWP-ASan sampling on about 1% of
+  launches. Stable Rust can't turn on PAC/BTI or CFI, so Aegis claims
+  neither for its Rust libraries (`docs/06-native-code.md`, "Safety
+  rules"). Setting `android:gwpAsanMode` for `:parser` is a backlog item
+  (`docs/roadmap.md`, "Backlog").
 
 ## Behavior by API level
 
@@ -245,6 +304,7 @@ them; they apply to every supported device.
 | 34 (Android 14) | Under the Android 14 FGS rules, `systemExempted` applies to VPN apps configured through *Settings › VPN*. S1 decides between it and `specialUse` | `docs/01-architecture.md` ("Background execution") |
 | 34+ | `setAccessibilityDataSensitive` is available, and Aegis's sensitive screens call it | FR-AI-09 |
 | 35+ (Android 15+) | OTP-bearing notifications are hidden from untrusted listeners. Aegis doesn't need OTPs, so that is fine. S7 studies this sensitive-notification redaction | `docs/features/ai-threat-defense.md` ("AI-4. Scam and smishing detection"), `docs/threat-model.md` ("A3. AI-specific threats"), `docs/roadmap.md` (S7) |
+| 35+ (Android 15+) | Devices may use 16 KB memory pages, and Play requires apps targeting API 35+ to support them on 64-bit devices. Every 64-bit native library needs 16 KB-aligned ELF LOAD segments, a RELRO segment that passes the RELRO rule (`docs/06-native-code.md`, "Gates"), and 16 KB zip alignment when stored uncompressed. The three third-party libraries Aegis ships today (SQLCipher's, DataStore's and Compose's) meet the ELF part on all four ABIs they ship, and each has a GNU build ID (checked with `readelf` on 2026-11-11). A local release APK also passed `zipalign -c -P 16 -v 4` on 2026-11-11 | "Play policy constraints" below, `docs/06-native-code.md` ("Toolchain and build", "Gates"), `docs/permissions-and-policy.md` ("Native code") |
 | 36 (Android 16) | Since Aug 31 2026, new apps and updates on Play must target API 36 or higher. Extensions to Nov 1 2026 were available on request | `docs/permissions-and-policy.md` ("Target SDK and platform") |
 | 36+ (Android 16+) | The Advanced Protection API, where available, reports whether Advanced Protection is on. **Verify** its permission requirements | `docs/features/device-security-audit.md` ("Posture checks (FR-AUD-01)") |
 | 37 (Android 17) | Stable since June 2026. Aegis's compileSdk and targetSdk. S1 and S7 track its behavior changes | `docs/permissions-and-policy.md` ("Target SDK and platform"), ADR-0007 |
@@ -277,10 +337,17 @@ spikes"), `docs/features/network-protection.md` ("Coexistence and settings
 interactions"), `docs/features/ai-crawler-shield.md` ("Design", "Inbound
 traffic: spike S3", "Edge cases"), `.claude/rules/shield-vpn.md`.
 
-S4, S5, and S6 measure Aegis's own cost rather than OEM behavior: APK and
-DEX throughput inside an `isolatedProcess` service on a mid-range device,
-LiteRT model size and latency, and `c2pa-android`'s size per ABI. They are
-in the same roadmap phase.
+S4, S5, S6, and S8 measure Aegis's own cost rather than OEM behavior: APK
+and DEX throughput inside an `isolatedProcess` service on a mid-range
+device, LiteRT model size and latency, and `c2pa-android`'s size per ABI.
+S4 also gets a Rust arm, a throwaway Rust prototype measured against the
+optimized Kotlin parser with JNI cost included (ADR-0008). It lives in the
+spike's own code and is built with plain Cargo (or cargo-ndk) outside
+Gradle, so it doesn't need S8. S8 checks the Rust build itself: a
+hello-JNI library built through the in-repo plugin approach, loaded in an
+`isolatedProcess` service on API 29 and API 37 emulators and a 16 KB
+emulator image, with its `.so` size per ABI and its JNI call overhead
+measured. They are in the same roadmap phase.
 
 What we already know about OEMs, and plan for:
 
@@ -314,6 +381,19 @@ policy reference before submission.
   Android 16 (API 36) or higher; extensions to Nov 1 2026 were available on
   request. targetSdk never falls below Play's current minimum
   (NFR-COMP-01), and each year's deadline needs a follow-up (ADR-0007).
+- **16 KB memory pages.** Apps targeting API 35 or higher must support
+  16 KB page sizes on 64-bit devices. Per Android's page-size guide
+  (`developer.android.com/guide/practices/page-sizes`), checked on
+  2026-11-11, updates that don't comply can't be released from Feb 1 2027
+  (confirm in Play Console). Aegis targets API 37, and it already ships
+  third-party native code (SQLCipher's, DataStore's and Compose's
+  libraries), so this applies now, with or without Rust. The checks are in
+  `docs/05-release.md` ("Release checklist").
+- **No downloaded executable code.** Play's Device and Network Abuse
+  policy forbids downloading executable code, such as dex, JAR, or `.so`
+  files, from outside Play. Native code ships only inside the APK or AAB,
+  and intel bundles carry data only, never native code, WASM, or other
+  executables (ADR-0006, ADR-0008).
 - **Declarations.**
   - `QUERY_ALL_PACKAGES` and `MANAGE_EXTERNAL_STORAGE` each need the
     Permissions Declaration Form; antivirus is a listed permitted use for

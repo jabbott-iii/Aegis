@@ -5,7 +5,10 @@ Most of this file is the plan for Phase 2 (intel bundles) and Phase 7
 shrinking, signing from environment variables), the app version in
 `gradle.properties`, and CI's throwaway signing key. There is no release
 workflow yet: `.github/workflows/` holds only `ci.yml` and `codeql.yml`.
-Sections and items that are only planned say so.
+The only native code today is third-party: three prebuilt libraries from
+SQLCipher, DataStore and Compose ("Native libraries"). Rust libraries are
+planned (ADR-0008, *Proposed*). Sections and items that are only planned
+say so.
 
 ## Build types and R8
 
@@ -78,6 +81,91 @@ The plugin leaves the `debug` build type at AGP's defaults.
   ./gradlew assembleDebug assembleRelease
   ```
 
+### Native libraries
+
+**Today** all native code is third-party: three prebuilt libraries from
+Gradle artifacts, SQLCipher's `libsqlcipher.so`, DataStore's
+`libdatastore_shared_counter.so` and Compose's
+`libandroidx.graphics.path.so` (`docs/06-native-code.md`, "Status"). The
+app sets no NDK version, no `abiFilters`, and no debug-symbol level, so
+AGP's defaults apply: it packages every ABI they ship, `x86` included, and
+strips native libraries in release builds. On all four of those ABIs,
+every LOAD segment of the three libraries is 16 KB-aligned, each passes
+the RELRO rule, and each has a GNU build ID. DataStore's has no SONAME,
+and SQLCipher's exports about 488 dynamic symbols (checked with `readelf`
+on 2026-11-11; `docs/06-native-code.md`, "Gates").
+
+**Planned** (P0.10, started only when a workload is admitted under
+ADR-0008). The `aegis.android.rust` convention plugin builds each bridge
+crate, for example `libaegis_parser.so`, which only `:parser` loads, and
+wires it into the variant's `jniLibs` (`docs/06-native-code.md`,
+"Toolchain and build"). The `aegis.android.application` plugin sets
+`app`'s NDK settings: the NDK version from the catalog, and the
+`ndk.abiFilters` and `ndk.debugSymbolLevel` values below. Module build
+files never set them.
+
+- **Release profile:** `opt-level = 3`, thin or fat `lto` (S8 chooses by
+  size and build cost), `codegen-units = 1`, `debug = "line-tables-only"`,
+  `strip = "none"`, `panic = "unwind"`, and `overflow-checks = true`.
+  Debug and test builds use a cheaper profile.
+- **Debug symbols:** Cargo doesn't strip, because a library stripped
+  before AGP sees it gives no symbols. AGP strips the packaged libraries
+  and extracts their symbols, and
+  `release { ndk.debugSymbolLevel = SYMBOL_TABLE }` puts
+  `native-debug-symbols.zip` in the AAB for Play. The linker adds
+  `-Wl,--build-id=sha1`, so a crash can be matched with its symbols, and
+  `-Wl,-soname,lib<name>.so`, which the NDK's build-system guide requires
+  and Rust doesn't set for a `cdylib`.
+- **16 KB pages:** NDK r28 and later link 64-bit libraries with 16 KB page
+  alignment by default, and AGP zip-aligns uncompressed libraries to
+  16 KB. 32-bit ARM keeps 4 KB by default, so `native/.cargo/config.toml`
+  also passes 16 KB page-size linker flags for `armv7-linux-androideabi`
+  (`docs/06-native-code.md`, "Toolchain and build"). CI verifies the
+  result rather than trusting it ("Release checklist";
+  `docs/03-platforms.md`, "Play policy constraints").
+- **Packaging:** leave `packaging.jniLibs.useLegacyPackaging` unset, so
+  libraries are stored uncompressed and page-aligned at minSdk 29, and
+  never set `android:extractNativeLibs`. `ndk.abiFilters` lists exactly
+  the NFR-COMP-02 ABIs (arm64-v8a, armeabi-v7a, x86_64), which also stops
+  the `x86` copies of the three third-party libraries from shipping.
+- **R8:** AGP's default rules (`proguard-android-optimize.txt`) keep the
+  names of native methods and of the classes that declare them, but they
+  don't stop R8 from removing a native method that Kotlin never calls.
+  `RegisterNatives` in `JNI_OnLoad` then fails, and the library doesn't
+  load. So P0.10 adds a keep rule (or a Jetpack `@Keep`) for the
+  JNI-backed class and all its native methods. Rust never calls back into
+  Kotlin (`docs/06-native-code.md`, "JNI bridge"), so nothing else on the
+  bridge needs keeping.
+- **The Kotlin fallback:** the Kotlin reference implementation also ships
+  in release builds, with the keep rules it needs. When
+  `libaegis_parser.so` fails to load, or `:parser` dies during a native
+  call, the scanner re-runs that file once with it in a fresh `:parser`
+  (decided by the owner on 2026-11-11; `docs/subsystems/engine-apk.md`,
+  "Native implementation (Rust, planned)"). A caught Rust panic, where
+  `:parser` survives and the bridge returns a status code, gets the same
+  single re-run.
+- **Size:** each ABI's `.so` counts toward NFR-SIZE-01 (≤ 30 MB per ABI
+  split), and S8 measures it. Play builds per-ABI configuration APKs from
+  the AAB, so a device downloads only its own ABI's library.
+- **CI:** once `native/` exists, every job that assembles the app,
+  CodeQL's build included, installs the pinned Rust toolchain, its targets,
+  and the NDK.
+
+### Reproducible native builds
+
+**Planned with the native build** (P0.10). Two clean builds of the same
+commit should give identical `.so` files, and S8 checks that they do.
+
+- The Rust toolchain and the NDK are pinned exactly, and every cargo
+  command runs with `--locked` (`docs/02-dependency-policy.md`, "Rust
+  crates").
+- The release profile sets `codegen-units = 1`.
+- `--remap-path-prefix` rewrites the workspace, `CARGO_HOME`, and
+  `RUSTUP_HOME` paths, so build-machine paths, a home directory included,
+  stay out of the library, its panic locations, and its symbols.
+- Once the pinned toolchain is 1.101 or later, the release profile also
+  sets `trim-paths = "object"`.
+
 ## Versioning
 
 - **App version:** `aegis.versionCode` and `aegis.versionName` in
@@ -99,6 +187,11 @@ The plugin leaves the `debug` build type at AGP's defaults.
   - `minEngineVersion` versions the rules and models in the bundle.
   - A breaking change to the bundle format uses `!` in its commit message
     and bumps `minEngineVersion`.
+- **Native libraries** (planned) have no version of their own: the Kotlin
+  and Rust sides of the JNI bridge ship in the same APK. The result
+  encoding carries a version, and the Kotlin adapter in `:parser` that
+  decodes it returns `ParseResult.Rejected` for a bad encoding
+  (`docs/06-native-code.md`, "JNI bridge").
 
 ## Signing and secrets
 
@@ -160,8 +253,9 @@ The CI workflow uses no secrets, and fork PRs never get any.
 - **Claude Code** (`.claude/settings.json`) can't read `local.properties`,
   `keystore.properties`, `*.jks`, `*.keystore`, `*.p12`, `*.pfx`, `*.key`,
   `google-services.json` or `.env` files. It asks before `git tag`,
-  `gh release`, and Gradle tasks with `publish` or `upload` in their names.
-  Agents never commit, tag or push (`AGENTS.md` rule 15).
+  `gh release`, `cargo publish`, and Gradle tasks with `publish` or
+  `upload` in their names. Agents never commit, tag or push (`AGENTS.md`
+  rule 15).
 - **No API keys in the APK.** Optional features that need one, such as Web
   Risk, require a backend proxy (`docs/00-overview.md`, "Open decisions"
   #4).
@@ -183,7 +277,7 @@ The milestones use the tracks like this (`docs/roadmap.md`):
 
 | Milestone | Play track | Exit criteria |
 | :- | :- | :- |
-| M0 Foundations ready | None | A clean CI run on `main`, an empty app with the design system, spike write-ups merged, and the ADRs updated to *Accepted* or *Rejected*. Not met yet: spikes S1–S7 haven't started, and the ADRs are still *Proposed*. The clean CI run on `main` happened on 2026-11-08 (`docs/roadmap.md`, P0.3) |
+| M0 Foundations ready | None | A clean CI run on `main`, an empty app with the design system, spike write-ups merged, and the ADRs updated to *Accepted* or *Rejected*. Not met yet: spikes S1–S8 haven't started, and the ADRs are still *Proposed*. The clean CI run on `main` happened on 2026-11-08 (`docs/roadmap.md`, P0.3) |
 | M1 Scanner alpha | Internal testing | The scanner detects the AMTSO Android test artifacts and fixture apps, the intel update works end to end on a test channel, and internal testing runs on the Play *internal testing* track |
 | M2 Shield beta | Closed testing | Battery drain attributable to the Shield is ≤ 2% per day on the device matrix |
 | M3 AI defense beta | Not set | No track or exit criteria are set for M3 yet |
@@ -206,6 +300,10 @@ current numbers in Play Console when you get there.
 - a privacy-policy URL
 - store listing copy that documents the VPN use
 - the content rating
+- native debug symbols: `native-debug-symbols.zip` in the AAB, for Play's
+  native crash reports, once the release ships Rust ("Native libraries")
+- the release's 16 KB page-size compatibility, as Play Console reports it
+  (`docs/03-platforms.md`, "Play policy constraints")
 
 ### Other channels
 
@@ -255,6 +353,12 @@ Heuristic rules and ML models are data in the bundle, versioned with
 (FR-DET-07). A baseline bundle ships inside the APK, so that protection
 works offline from first launch (FR-INTEL-04).
 
+Bundles carry data only, never native code, WASM, or other executables:
+Play's Device and Network Abuse policy forbids downloading executable code
+from outside Play (`docs/03-platforms.md`, "Play policy constraints";
+ADR-0008). Rust code doesn't read bundle files; that would need its own
+decision.
+
 ### Signing a bundle
 
 Two-tier Ed25519 keys (ADR-0006):
@@ -280,8 +384,8 @@ Revocation:
   slot.
 
 The app verifies the signature before parsing anything else
-(`AGENTS.md` rule 5, NFR-SEC-01). Its other checks (rollback, expiry, the atomic swap)
-are in `docs/01-architecture.md` ("Intel update").
+(`AGENTS.md` rule 5, NFR-SEC-01). Its other checks (rollback, expiry,
+the atomic swap) are in `docs/01-architecture.md` ("Intel update").
 
 ### Hosting
 
@@ -295,13 +399,28 @@ Manual items for an app release. **Planned:** none of them has run yet.
 
 - [ ] `aegis.versionCode` and `aegis.versionName` bumped, and the changelog
       updated.
-- [ ] CI passed on the release commit, including the release build.
-- [ ] The OWASP MASVS review and the MASTG test cases done, every parser
-      (APK, DEX, DNS, QR payloads) fuzzed, and tamper testing done. A full
+- [ ] CI passed on the release commit, including the release build and,
+      if the release ships Rust, the Rust gates (`docs/06-native-code.md`,
+      "Gates").
+- [ ] The OWASP MASVS review and the MASTG test cases done, native code
+      included, every parser (APK, DEX, DNS, QR payloads) fuzzed, and
+      tamper testing done. If the release ships Rust, the fuzzed parsers
+      include its fuzz targets, the JNI adapter's decoder in `:parser` and
+      the main process's validation of `:parser` results, and MobSF
+      findings on its `.so` files are recorded with a rationale. A full
       security pass comes before M4 (`docs/04-quality.md`, "Test layers").
 - [ ] Performance and battery tuned against the NFR budgets
       (`docs/requirements.md`, "Non-functional requirements") on the
-      reference mid-range device, with the baseline profile in place.
+      reference mid-range device, with the baseline profile in place. The
+      download size per ABI split, native libraries included, is within
+      NFR-SIZE-01.
+- [ ] Native packaging checked on the release build: every packaged `.so`
+      has 16 KB-aligned LOAD segments and a build ID, and passes the
+      RELRO rule, and `zipalign -c -P 16 -v 4` passes on the APK
+      (`docs/06-native-code.md`, "Gates"). If the release ships Rust,
+      Aegis's own libraries also have a SONAME and export only
+      `JNI_OnLoad`, and `native-debug-symbols.zip` is in the AAB ("Native
+      libraries").
 - [ ] Macrobenchmark and the device-matrix instrumented tests run for the
       release (`docs/04-quality.md`, "Test layers", "Device matrix").
 - [ ] Detection-quality gates hold on the benign corpus. For a model
@@ -313,15 +432,20 @@ Manual items for an app release. **Planned:** none of them has run yet.
       10, FR-ACS-08).
 - [ ] The *Open-source licenses* screen is current, including SQLCipher's
       BSD-3-Clause notice and the code bundled in its AAR
-      (`docs/02-dependency-policy.md`, "Open-source notices").
+      (`docs/02-dependency-policy.md`, "Open-source notices"), and, if the
+      release ships Rust, the crates linked into each `.so`, the Rust
+      standard library and the NDK's LLVM runtime
+      (`docs/02-dependency-policy.md`, "The toolchain exception", "Open-source
+      notices for crates").
 - [ ] Data source terms re-verified, and every shipped source, including
       every CC-BY source, listed in *About › Data sources*
       (`docs/data-sources.md`).
 - [ ] `canary-allowlist.yaml` and `support-resources.yaml` reviewed
       (`docs/data-sources.md`).
 - [ ] Play Console work done: Permissions Declarations, the Data safety
-      form, the privacy-policy URL, store listing copy, and the content
-      rating ("Play tracks and rollout").
+      form, the privacy-policy URL, store listing copy, the content rating,
+      native debug symbols, and the 16 KB compatibility status ("Play
+      tracks and rollout").
 - [ ] Before the first production release from a new personal account:
       the closed test completed, with the current numbers confirmed in
       Play Console.

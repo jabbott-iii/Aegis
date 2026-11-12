@@ -83,6 +83,26 @@ update to this file and new Data safety answers.
   - On an emulator, a wrong key logged only an error code, SQLCipher's own
     key-check statement, and page numbers (`docs/01-architecture.md`,
     "Data model").
+- **Aegis's own native code never logs.** This covers the Rust code that
+  ADR-0008 (*Proposed*) plans; none exists yet (`docs/06-native-code.md`,
+  "Safety rules").
+  - Aegis's Rust code in the app never prints or logs. Its crates never
+    call `log` or `tracing` macros, and nothing installs a logger (no
+    `android_logger`), so the `log` calls inside dependencies such as the
+    `jni` crate go nowhere. Rust returns event codes and counts in its
+    result, and Kotlin logs them through the facade under the rules above.
+  - `checkSourceRules` scans only Kotlin and Java, so clippy's
+    `print_stdout`, `print_stderr` and `dbg_macro` lints are the planned
+    gate (P0.10). Build scripts are the one exception to `print_stdout`:
+    they print `cargo:` instructions, and they run only on the build
+    machine.
+  - Panic, `assert!`, `expect` and `unwrap` messages never contain input
+    data: no package names, domains, URLs, file names, or content. On
+    Android, panic text can reach the process's abort message and its
+    tombstone, and std's default panic hook writes it to stderr even when
+    `catch_unwind` then catches the panic, so it counts as a log line.
+    `JNI_OnLoad` installs a silent panic hook, but the rule is preventive:
+    Aegis doesn't rely on a panic hook to scrub messages.
 
 ## User controls
 

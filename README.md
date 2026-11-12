@@ -44,7 +44,12 @@ Five principles shape the design:
 5. **Deterministic verdicts.** LLMs can help explain a result but never
    decide one (ADR-0005).
 
-It is written in Kotlin with Jetpack Compose and Material 3. It runs on
+It is written in Kotlin with Jetpack Compose and Material 3. Rust is
+planned only for resource-intensive native code, such as DEX parsing in the
+isolated parser process, and only when a benchmark on the reference device
+shows that Kotlin misses or nearly misses its budget and Rust wins
+(ADR-0008, which is proposed;
+[`docs/06-native-code.md`](docs/06-native-code.md)). Aegis runs on
 Android 10 (minSdk 29, chosen on 2026-11-01 in ADR-0007, which is still
 proposed) and newer, and targets Android 17 (targetSdk 37). Since
 Aug 31 2026, Google Play has required new apps and updates to target
@@ -78,15 +83,20 @@ an app shell exist. The shell offers no protection yet.
   regenerated from an empty cache, CI on `main` passed on 2026-11-08,
   including the instrumented smoke tests on API 29 and API 37, and CodeQL
   passes too (`docs/02-dependency-policy.md`, "Dependency verification").
-- **Not started:** the technical spikes S1–S7 and everything from Phase 1
+- **Not started:** the technical spikes S1–S8 and everything from Phase 1
   on.
-- **Decisions:** all seven ADRs are *Proposed*. Each design decision here is
+- **No Rust code yet.** ADR-0008 would allow Rust for measured hot paths.
+  The `native/` workspace, its build, and its gates are planned for P0.10,
+  which starts only when a workload meets the admission criteria
+  ([`docs/06-native-code.md`](docs/06-native-code.md), "Admission
+  criteria").
+- **Decisions:** all eight ADRs are *Proposed*. Each design decision here is
   a proposal and stays one until its ADR in
   [`docs/decisions.md`](docs/decisions.md) is marked *Accepted*.
 
 | Phase | What it delivers | Exit milestone |
 | :- | :- | :- |
-| 0 | Project scaffold, CI, core security plumbing, technical spikes S1–S7 | M0 Foundations ready |
+| 0 | Project scaffold, CI, core security plumbing, technical spikes S1–S8 | M0 Foundations ready |
 | 1 | App inventory, IOC matching, metadata heuristics, scan UX, device audit | M1 (with Phase 2) |
 | 2 | Intel pipeline (CI), bundle format, signing, update client | M1 Scanner alpha |
 | 3 | Local VPN, DNS filter, per-app attribution, link and QR checker, network checks | M2 (with Phase 4) |
@@ -149,7 +159,8 @@ Other things to run:
 
 The other modules in `docs/01-architecture.md` ("Module layout"), under
 `engine/`, `intel/`, `shield/`, `ai/`, `feature/`, and `tools/`, are added
-when their phase starts.
+when their phase starts. The Rust workspace, `native/`, is added by P0.10
+if a workload is admitted (ADR-0008).
 
 ## Documentation
 
@@ -157,12 +168,13 @@ when their phase starts.
 | :- | :- |
 | [`docs/00-overview.md`](docs/00-overview.md) | Purpose, goals, non-goals, performance budgets, risks, open decisions |
 | [`docs/01-architecture.md`](docs/01-architecture.md) | Modules, processes, components, data flows, data model, background execution, tech stack |
-| [`docs/02-dependency-policy.md`](docs/02-dependency-policy.md) | What may be added, forbidden SDKs, the license allowlist, dependency verification |
+| [`docs/02-dependency-policy.md`](docs/02-dependency-policy.md) | What may be added, forbidden SDKs, the license allowlist, dependency verification, Rust crates |
 | [`docs/03-platforms.md`](docs/03-platforms.md) | SDK levels, the toolchain, Android behavior by API level and OEM |
 | [`docs/04-quality.md`](docs/04-quality.md) | Test strategy, detection-quality metrics, malware-sample handling, the device matrix, CI |
 | [`docs/05-release.md`](docs/05-release.md) | Build types, versioning, signing and secrets, Play tracks, intel bundle releases |
+| [`docs/06-native-code.md`](docs/06-native-code.md) | When Rust is allowed, the `native/` layout, the JNI bridge, safety rules, the Rust toolchain, and the Rust gates (all planned) |
 | [`docs/requirements.md`](docs/requirements.md) | Functional and non-functional requirements with IDs and priorities |
-| [`docs/roadmap.md`](docs/roadmap.md) | Every phase and task, with acceptance criteria, and the spikes S1–S7 |
+| [`docs/roadmap.md`](docs/roadmap.md) | Every phase and task, with acceptance criteria, and the spikes S1–S8 |
 | [`docs/decisions.md`](docs/decisions.md) | Architecture decision records |
 | [`docs/threat-model.md`](docs/threat-model.md) | Threats Aegis defends against, threats to Aegis itself, and residual gaps |
 | [`docs/permissions-and-policy.md`](docs/permissions-and-policy.md) | Each permission's justification, Play declarations, distribution rules, and the Data safety mapping |

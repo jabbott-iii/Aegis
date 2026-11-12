@@ -122,7 +122,8 @@ and thresholds are in the spec section.
   - The hidden-text scanner gets a Jazzer fuzz harness.
 - **Engine conventions** (`.claude/rules/kotlin-engine.md`): no `!!`
   (`checkSourceRules` enforces it under `ai/`), an injected clock and
-  dispatchers, and evidence of at most 256 characters with no raw content.
+  dispatchers, and evidence of at most 256 Unicode scalar values (at most
+  1,024 UTF-8 bytes) with no raw content.
   If `ai:guard` isn't pure, the build gives it no explicit API mode or
   coverage gate until open decision #8 is settled.
 
