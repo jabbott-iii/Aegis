@@ -1,6 +1,6 @@
 ---
 name: record-decision
-description: Use when a significant technical or policy decision for Aegis is made, revised, or superseded. Appends an architecture decision record to docs/decisions.md with the next number and the file's template, and links it from the docs it affects.
+description: Use when a significant technical or policy decision for Aegis is made, revised, or superseded. Appends an architecture decision record to docs/decisions.md with the next number and the file's template (or revises a still-Proposed one in place), and links it from the docs it affects.
 argument-hint: "<short decision title>"
 ---
 
@@ -22,14 +22,16 @@ Title: `$ARGUMENTS`
    - **Consequences:** what gets harder, the risks accepted, and the
      follow-up work.
    - **Alternatives considered:** each option, and why it wasn't chosen.
-   - **Revisit when:** a concrete, observable trigger, not "if needed".
 3. **If this supersedes an earlier ADR:**
-   - Change only that ADR's `Status` line to `Superseded by ADR-NNNN`.
-     Don't rewrite its text: history stays intact.
+   - Set that ADR's `Status` line to `Superseded by ADR-NNNN`.
    - Add the back-link: name the old ADR in the new one's `Related` line.
 4. **If the owner accepts or rejects a `Proposed` ADR** without changing
-   it, change only its `Status` line (`Accepted`, or `Rejected` with the
-   date).
+   it, change only its `Status` line (`Accepted` or `Rejected`).
+   - **If the owner revises a `Proposed` ADR,** edit it in place and keep
+     its number: change its `Decision` and any other field the revision
+     affects, and add a dated note saying what changed and that the owner
+     decided it. Skip steps 1, 2 and 6. An `Accepted` ADR is never revised
+     in place: supersede it with a new ADR (step 3).
 5. **If the ADR changes a non-negotiable rule** (`AGENTS.md`, rules 1–13),
    flag it clearly to the user. `AGENTS.md`, the matching `.claude/rules/`
    file, and possibly the hooks (and their description in `CLAUDE.md`)

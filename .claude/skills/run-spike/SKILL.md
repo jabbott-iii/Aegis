@@ -53,12 +53,13 @@ throwaway. Its write-up is what gets kept.
    inconclusive (with what's missing).
 2. Update every affected doc:
    - **The ADRs the spike tests** (`docs/decisions.md`; for example
-     ADR-0003 is validated in S1–S3): the outcome makes each *Accepted*,
-     *Rejected*, or *Revised*. Only the owner accepts an ADR, so put the
-     outcome to them, and once they decide, change only its `Status` line,
-     its row in the index table at the top of `docs/decisions.md`, and the
-     status line above that table. A revision goes through
-     `/record-decision`.
+     ADR-0003 is validated in S1–S3): the outcome makes each *Accepted*
+     or *Rejected*, or calls for a revision. Only the owner accepts an
+     ADR, so put the outcome to them, and once they decide, change its
+     `Status` line, its row in the index table at the top of
+     `docs/decisions.md`, and the status line above that table. A
+     still-*Proposed* ADR that the owner revises is edited in place with a
+     dated note (`/record-decision`, step 4).
    - **The spec sections that waited on this spike.** For example, S3
      decides the AI Crawler Shield copy, and S2 sets the route cap.
    - **The spike's task in `docs/roadmap.md`:** indented `Note:` lines

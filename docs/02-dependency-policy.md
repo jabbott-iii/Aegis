@@ -236,17 +236,15 @@ export GRADLE_USER_HOME="$(mktemp -d)"   # a cold cache, like CI's
   SHA-1 that Google Maven publishes.
 - Never disable dependency verification to get a build green.
 
-**Status (2026-11-07): fix prepared, not yet confirmed on GitHub.** Every
-CI and CodeQL run on GitHub has failed so far. Dependency verification
-rejected BOM metadata files (for example `bc-jdk18on-bom` 1.80.2,
-`guava-parent` 33.4.0-jre, and five `junit-bom` versions), because the
-metadata was written from a warm cache. Regenerating it from an empty
-Gradle home added 15 metadata files (9 `.pom`, 6 `.module`, no libraries).
-Each one matches its repository's published SHA-1. From a second empty
-Gradle home, CI's build job, CodeQL's build, and `connectedDebugAndroidTest`
-then passed under strict verification. M0's "clean CI run on `main`" is met
-only once GitHub shows it (`docs/roadmap.md`, "Phase 0 — Foundations and
-technical spikes").
+**Status (2026-11-08): fixed, and confirmed on GitHub.** The first CI and
+CodeQL runs on GitHub failed. Dependency verification rejected BOM metadata
+files (for example `bc-jdk18on-bom` 1.80.2, `guava-parent` 33.4.0-jre, and
+five `junit-bom` versions), because the metadata was written from a warm
+cache. Regenerating it from an empty Gradle home added 15 metadata files (9
+`.pom`, 6 `.module`, no libraries). Each one matches its repository's
+published SHA-1. From a second empty Gradle home, CI's build job, CodeQL's
+build, and `connectedDebugAndroidTest` then passed under strict verification,
+and on 2026-11-08 CI on `main` passed on GitHub (`docs/roadmap.md`, P0.3).
 
 ### Repositories
 

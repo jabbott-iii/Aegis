@@ -11,15 +11,16 @@ and `engine:heuristics` are pure Kotlin/JVM and must apply
 `aegis.jvm.engine`. `engine:ml` wraps LiteRT and isn't one of the six pure
 modules. Behavior is specified in `docs/features/malware-detection.md`
 ("Detection pipeline"). Nothing is built yet. Phase 1 builds IOC matching
-and metadata heuristics v1; Phase 6 builds the declarative rules engine,
-the ML classifier and the false-positive corpus.
+and metadata heuristics v1, as Kotlin code in the app; Phase 6 builds the
+declarative rules engine, moves the v1 rules into the bundle, and adds the
+ML classifier and the false-positive corpus.
 
 ## Contents
 
 | Module | Provides |
 | :- | :- |
 | `engine:signatures` | Hash, package-plus-certificate and certificate IOC matching (FR-DET-01), including the stalkerware IOC set (FR-DET-05) |
-| `engine:heuristics` | The declarative rules engine. Rules ship in the bundle (FR-DET-02, FR-DET-06) |
+| `engine:heuristics` | The v1 rules as Kotlin code (Phase 1), then the declarative rules engine whose rules ship in the bundle (Phase 6; FR-DET-02, FR-DET-06, FR-DET-07) |
 | `engine:ml` | The LiteRT model wrapper and feature vectors (FR-DET-04) |
 
 ## IOC matching (`engine:signatures`)
@@ -43,9 +44,11 @@ the ML classifier and the false-positive corpus.
 
 ## Heuristic rules (`engine:heuristics`)
 
-- **Rules are data.** They are declarative and live in the bundle as
-  `rules.pb`. Each rule has an ID, a version, a severity and an explanation
-  template. Rules and models are versioned with `minEngineVersion`.
+- **Rules become data.** From Phase 6 on they are declarative and live in
+  the bundle as `rules.pb`, versioned with `minEngineVersion` like the
+  models. The v1 rules (Phase 1) are Kotlin code in the app until then
+  (decided by the owner on 2026-11-11). Either way, each rule has an ID, a
+  version, a severity and an explanation template.
 - **Illustrative v1 rules:** H-BANKER-01, H-SPY-01, H-DROP-01, H-SMS-01,
   H-DEBUG-01 and H-STALE-01, with their conditions in
   `docs/features/malware-detection.md` ("Metadata heuristics
@@ -58,8 +61,9 @@ the ML classifier and the false-positive corpus.
 - **By phase.** Phase 1's metadata heuristics v1 cover permission
   combinations (for example accessibility + overlay + SMS or notification
   access + sideloaded), debuggable release builds, disabled launcher
-  entries, and a very old targetSdk with dangerous permissions. Phase 6
-  builds the declarative engine whose rules ship in the bundle.
+  entries, and a very old targetSdk with dangerous permissions, as Kotlin
+  code. Phase 6 builds the declarative engine whose rules ship in the
+  bundle, and moves the v1 rules into it.
 
 ## ML classifier (`engine:ml`)
 

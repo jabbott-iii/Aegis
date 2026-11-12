@@ -5,7 +5,9 @@ non-root Android app can do something useful about: AI app impersonation,
 AI SDK fingerprints, the agent guard, the scam and prompt-injection
 detectors, and C2PA provenance checks (`docs/01-architecture.md`, "Module
 layout"). It runs in the main process, and its impersonation and AI SDK
-checks are a stage of the detector pipeline (`engine-scanner.md`).
+checks are stages of the detector pipeline (`engine-scanner.md`):
+impersonation runs with the metadata heuristics, before the parser, and
+the AI SDK fingerprints run after the static features.
 Behavior is specified in `docs/features/ai-threat-defense.md`. Whether
 `ai:guard` can be pure Kotlin/JVM is still open: the architecture keeps it
 pure wherever possible, but it isn't one of the six modules the build
@@ -31,7 +33,8 @@ their screens. Model robustness (AI-9) belongs to `engine:ml`
 
 **Phase 5's order:** impersonation; then the AI access audit and the agent
 guard; scam and smishing detection; the prompt-injection and hidden-text
-scanner; synthetic-media provenance; and last the voice-clone safeguards.
+scanner; and last the voice-clone safeguards. Synthetic-media provenance
+(AI-6) is post-1.0, in the roadmap's "Backlog".
 
 ## Detectors
 
@@ -89,7 +92,7 @@ and thresholds are in the spec section.
     rule set.
   - Produces a finding with *Show hidden text* and *Copy clean text*.
     Decoded tag-character payloads are shown to the user.
-- **C2PA (AI-6).**
+- **C2PA (AI-6, post-1.0).**
   - Reads images or video shared to Aegis, with `c2pa-android` (a Kotlin
     wrapper over the C2PA C API, minSdk 28), and the IPTC digital source
     type in XMP (`trainedAlgorithmicMedia`,

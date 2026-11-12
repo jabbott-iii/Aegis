@@ -48,7 +48,7 @@ flowchart TB
   subgraph cloud["Static hosting (no user data)"]
     bundles["Signed intel bundles<br/>(GitHub Releases / CDN)"]
   end
-  upstream["Encrypted DNS upstream<br/>(DoH/DoT, user-selectable)"]
+  upstream["Encrypted DNS upstream<br/>(DoH/DoT by default)"]
   ci["GitHub Actions<br/>intel-pipeline"]
   sources["Public sources<br/>(IOC feeds, crawler IP ranges)"]
 
@@ -65,8 +65,10 @@ outbound connection:
 
 1. It downloads signed bundles.
 2. It forwards DNS queries that apps would have sent anyway. The forwarded
-   queries go to an encrypted upstream that the user chooses
-   (`docs/privacy.md`, "What leaves the device").
+   queries go to an encrypted upstream by default. The network's own
+   resolver is used only when the user selects it, or as the fail-open
+   fallback with a visible alert (FR-NET-10; `docs/privacy.md`, "What
+   leaves the device").
 
 Both connections are planned: `intel:client` and the Shield aren't built
 yet.
@@ -98,7 +100,7 @@ Aegis/
 ├── app/                      # Application, nav graph, DI root, manifest merge point
 ├── build-logic/              # Convention plugins and checks ("Convention plugins", below)
 ├── core/
-│   ├── common/               # Result types, dispatchers, clock, PII-safe logging facade
+│   ├── common/               # Result types, dispatchers, PII-safe logging facade
 │   ├── model/                # Domain models: AppRecord, Finding, Verdict, Severity, IntelVersion…
 │   ├── data/                 # Room DBs (encrypted), DataStore, repositories
 │   ├── security/             # Keystore, Tink wrappers, signature verification, integrity self-check
@@ -259,7 +261,7 @@ flowchart LR
 | Component | Responsibility |
 | :- | :- |
 | `ScanOrchestrator` | Turns triggers (package change, schedule, user action, new file) into scan jobs. Deduplicates and caches by `(path, size, lastUpdateTime)`. |
-| `DetectorPipeline` | Runs detectors in order of cost: IOC → metadata heuristics → AI guard → static features → ML (`docs/features/malware-detection.md`, "Detection pipeline"). |
+| `DetectorPipeline` | Runs detectors in order of cost: IOC → metadata heuristics and AI impersonation → static features → AI SDK fingerprints → ML. A decisive result stops it early (`docs/features/malware-detection.md`, "Detection pipeline"). |
 | `VerdictAggregator` | Applies the precedence rules that combine detector signals into one verdict, so that ML on its own can never produce *Malicious*. |
 | `ApkAnalyzer` | Parses untrusted APKs inside the isolated process with size, entry, and time limits. Returns feature structs, never raw content. |
 | `AuditService` | Runs the device posture and privacy checks (`docs/features/device-security-audit.md`). |
@@ -287,10 +289,11 @@ sequenceDiagram
 
   OS->>SO: change detected (getChangedPackages / runtime receiver)
   SO->>P: scan(package)
-  P->>P: IOC match (hash, pkg+cert) and metadata heuristics
+  P->>P: IOC match (hash, pkg+cert), metadata heuristics, AI impersonation
+  Note over P: a decisive result stops here
   P->>X: analyze(PFD base.apk + splits)
   X-->>P: features (manifest, DEX refs, natives)
-  P->>P: AI guard checks and ML score
+  P->>P: AI SDK fingerprints and ML score
   P->>A: signals
   A-->>SO: Verdict + evidence
   SO->>N: alert if severity ≥ threshold
@@ -348,11 +351,20 @@ The main process's database is `app.db`:
 | `AuditResult` | checkId, state, observedAt | Latest only |
 | `IntelState` | version, keyId, installedAt, validUntil, partHashes | Current and previous |
 | `QuarantineItem` | id, originalName, sha256, encryptedPath, createdAt | Until deleted or restored |
+| `ScamVerdict` | packageName, observedAt, verdict, ruleIds. Metadata only, never the message text | 30 days |
+| `SafeWord` | the phrase, encrypted (AI-7) | Until the user deletes it |
+
+`shield.db` (`:shield`) holds:
+
+| Entity | Key fields | Retention |
+| :- | :- | :- |
+| `BlockCounter` | day, uid or packageName, category, operator, count. Aggregates only, never full query logs | 7 days (`docs/privacy.md`) |
 | `AiEgressPolicy` | packageName, certSha256, mode (allow, block, ask) | Until changed |
 
-`shield.db` holds `BlockCounter` rows: day, uid or packageName, category,
-operator, count. It keeps aggregates only, never full query logs, and
-retains them for 7 days (`docs/privacy.md`).
+`:shield` owns the AI egress policy, so DNS lookups, and an Always-on VPN
+starting at boot, never wait on the main process. The UI reads and writes
+the policy through a non-exported bound service in `:shield` (decided by
+the owner on 2026-11-11).
 
 `app.db`'s entities, migrations, and schema export arrive with the Phase 1
 requirements that define them. Until then the factory is tested on a

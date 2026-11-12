@@ -27,12 +27,13 @@ document before submission, and keep the two consistent.
 | Findings and user decisions | Scanner, UI | Yes | `app.db` | 90 days after resolution | Only in a report the user exports |
 | DNS lookups | Shield | **No** (in memory only) | — | — | Forwarded to the upstream resolver (see "What leaves the device") |
 | Block counters (day, app, category, operator, count) | Shield | Yes | `shield.db` | 7 days | No |
+| AI egress policy (package, certificate digest, mode) | AI service egress control | Yes | `shield.db` (encrypted) | Until the user changes it | No |
 | Notification text | Notification listener (opt-in) | **No** | In memory only | — | No |
 | Scam verdict metadata (app, time, verdict, rule IDs) | Scam detector | Yes | `app.db` | 30 days | No |
 | Shared text, links, files, media | Share sheet | Copied to a temporary sandbox file for analysis | Cache directory | Deleted after analysis | No |
 | Quarantined files | Scanner | Encrypted (Tink AEAD) | App-private storage | Until the user deletes or restores them | No |
 | Safe word | AI-7 (`docs/features/ai-threat-defense.md`) | Encrypted | `app.db` | Until the user deletes it | No |
-| Settings | UI | Yes, not encrypted: choices only (booleans, numbers, enum names). Package names, domains, URLs, and free text go in `app.db`. | DataStore (`files/datastore/settings.preferences_pb`) | Until uninstall | No |
+| Settings | UI | Yes, not encrypted: choices only (booleans, numbers, enum names). Package names, domains, URLs, and free text go in `app.db` or `shield.db`. | DataStore (`files/datastore/settings.preferences_pb`) | Until uninstall | No |
 | Database keys | `core:security` | Yes, one per database, all wrapped by one non-exportable Android Keystore key | `noBackupFilesDir/aegis-secrets/` | Until uninstall | No |
 
 All app data is excluded from Auto Backup and device-to-device transfer
@@ -43,7 +44,7 @@ All app data is excluded from Auto Backup and device-to-device transfer
 | Flow | Destination | Contents | Identifiers |
 | :- | :- | :- | :- |
 | Intel bundle download | Static host (GitHub Releases or a CDN) | HTTP GET for public files | None beyond what any HTTPS request reveals (IP address, TLS metadata). The user agent is the generic `Aegis/<major>`. |
-| DNS forwarding (Shield on) | The upstream the user chose (DoH or DoT), or the network resolver | The DNS queries apps were already making | The upstream sees the device IP and the queried names, exactly as it would without Aegis. This is disclosed in the VPN disclosure and in settings. |
+| DNS forwarding (Shield on) | The encrypted upstream (DoH or DoT); the network resolver only when the user selects it, or as the fail-open fallback with a visible alert (FR-NET-10) | The DNS queries apps were already making | The upstream sees the device IP and the queried names, exactly as it would without Aegis. This is disclosed in the VPN disclosure and in settings. |
 | User-initiated export or report | Wherever the user sends it through the share sheet | The report contents, shown before sending | The user chooses |
 
 **Future features that would change this table:** online URL reputation,

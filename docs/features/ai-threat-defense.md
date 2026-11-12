@@ -5,7 +5,8 @@ This spec is a draft, and nothing in it is built yet.
 - **Requirements:** FR-AI-01 … FR-AI-10 (`docs/requirements.md`).
 - **Decisions:** ADR-0004 (no AccessibilityService) and ADR-0005 (LLMs
   excluded from verdicts), in `docs/decisions.md`.
-- **Roadmap:** Phase 5 (`docs/roadmap.md`).
+- **Roadmap:** Phase 5 (`docs/roadmap.md`). AI-6 is post-1.0, in the
+  roadmap's "Backlog".
 
 ## Scope
 
@@ -195,6 +196,9 @@ link checks, and scanned notifications):**
   (ADR-0004).
 
 ## AI-6. Synthetic-media provenance check
+
+This is P2: it ships after 1.0 (the owner, 2026-11-11), so Phase 5 does
+not build it and spike S6 does not block Phase 5.
 
 **Threat:** deepfake images and video used for scams, fake evidence, and
 harassment.

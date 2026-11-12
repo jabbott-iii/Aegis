@@ -154,8 +154,9 @@ internal fun settingsDataStore(file: File, scope: CoroutineScope, logger: AegisL
 
 The main process and `:shield` keep separate Room database files, each with
 its own secret: `SecretId.APP_DATABASE` (`app-db.key`) and
-`SecretId.SHIELD_DATABASE` (`shield-db.key`). `:shield` writes only
-aggregated counters, which the main process reads.
+`SecretId.SHIELD_DATABASE` (`shield-db.key`). `:shield` writes aggregated
+counters, which the main process reads, and owns the AI egress policy,
+which the UI changes through a non-exported bound service in `:shield`.
 
 **`app.db`** (main process) holds the entities listed in
 `docs/01-architecture.md` ("Data model").
@@ -163,7 +164,9 @@ aggregated counters, which the main process reads.
 **`shield.db`** (`:shield`) holds `BlockCounter` rows: day, uid or
 packageName, category, operator, count. It keeps aggregates only, never
 full query logs, and retains them for 7 days (`docs/privacy.md`, "Data
-inventory").
+inventory"). It also holds the `AiEgressPolicy` rows (packageName,
+certSha256, mode), kept until changed (`docs/01-architecture.md`, "Data
+model").
 
 Room merges `MultiInstanceInvalidationService` into the manifest. It isn't
 exported, and it's idle unless a database enables multi-instance
@@ -196,7 +199,7 @@ invalidation, which none does yet (`docs/permissions-and-policy.md`,
   `DATA.SETTINGS_RESET_AFTER_CORRUPTION`.
 - Instrumented tests need an emulator or a device
   (`./gradlew connectedDebugAndroidTest`). They passed on an API 37
-  emulator on 2026-11-01 and haven't been run on API 29 locally.
+  emulator on 2026-11-01, and in CI on API 29 and API 37 on 2026-11-08.
 - `docs/threat-model.md` ("B3. Threats and mitigations") cites these tests
   for the plaintext-header, plaintext-row and file-kept checks.
 

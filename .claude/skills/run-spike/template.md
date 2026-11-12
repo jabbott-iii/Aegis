@@ -40,6 +40,6 @@ out of the repo.
 ## Decision and follow-ups
 
 - **Decision:** <what we will do>
-- **ADR updates:** <ADR-NNNN → Accepted / Rejected / Revised, as the owner decides>
+- **ADR updates:** <ADR-NNNN → Accepted / Rejected / revised in place, as the owner decides>
 - **Spec updates:** <files and sections>
 - **New risks:** <if any; add them to docs/00-overview.md, "Top risks and mitigations">

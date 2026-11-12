@@ -29,7 +29,8 @@ Requested task: `$ARGUMENTS` (empty means "pick the next unblocked task").
      and ask them to accept, change or reject it. Record the answer in its
      `Status` line and in its row of the index at the top of
      `docs/decisions.md`, plus the status line above the index. If they
-     changed the decision, record a new ADR with `/record-decision`.
+     changed the decision, revise the ADR in place with a dated note
+     (`/record-decision`, step 4).
    - **An open decision** (`docs/00-overview.md`, "Open decisions"): show
      it the same way and ask the owner to decide first. For example, #8
      must be settled before the first of `engine:scanner`, `engine:ml`,

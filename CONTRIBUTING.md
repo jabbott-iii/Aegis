@@ -6,8 +6,8 @@ maps to a requirement, comes with the tests that prove it, and claims only
 what was actually run and verified.
 
 The project is in Phase 0. The build, the CI workflows, and an app shell
-exist, and the commands below work today. CI on GitHub currently fails on
-dependency verification ([`README.md`](README.md), "Status").
+exist, and the commands below work today. CI and CodeQL pass on GitHub for
+`main` ([`README.md`](README.md), "Status").
 
 No license has been chosen yet (see "License" below). The owner decides on
 one before accepting outside contributions.
@@ -167,8 +167,9 @@ verification commands passed.
 
 ## Commits and pull requests
 
-- **`main` is protected:** changes go through pull requests only, with
-  required CI checks and linear history.
+- **Branch protection on `main`:** once the owner turns it on, changes go
+  through pull requests only, with required CI checks and linear history.
+  It isn't on yet (checked 2026-11-11).
 - **Branch names:** `feat/<area>-<short>`, `fix/<area>-<short>`,
   `docs/<short>`, `spike/S<n>-<short>`.
 - **Commit messages:** Conventional Commits (`feat(shield): …`,

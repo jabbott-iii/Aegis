@@ -91,7 +91,7 @@ Spec: `docs/features/network-protection.md`.
 | FR-NET-07 | A QR code checker that decodes on the device and checks URL, Wi-Fi, and payment payloads. | P1 |
 | FR-NET-08 | Network checks: open or weak Wi-Fi security (API 31+), captive portal, user-installed CA certificates. | P1 |
 | FR-NET-09 | Fail open, with a persistent alert, if the filter engine fails, so connectivity never breaks silently. | P0 |
-| FR-NET-10 | Forwarded DNS uses an encrypted upstream (DoH or DoT), with the network resolver as a selectable alternative. | P0 |
+| FR-NET-10 | Forwarded DNS uses an encrypted upstream (DoH or DoT) by default. The network resolver is used only when the user selects it, or as the fail-open fallback when the encrypted upstream is unreachable, with a visible alert. It is never the default. | P0 |
 
 ### AI Crawler Shield
 
@@ -100,7 +100,7 @@ Spec: `docs/features/ai-crawler-shield.md`.
 | ID | Requirement | Pri |
 | :- | :- | :- |
 | FR-ACS-01 | A single master toggle, **off by default**. Turning it on starts the Shield VPN after consent if it is not already running. | P0 |
-| FR-ACS-02 | *Standard* level: drop traffic to and from the published IP ranges of AI training crawlers, AI search indexers, and user-triggered AI fetchers. | P0 |
+| FR-ACS-02 | *Standard* level: drop connections from the device to the published IP ranges of AI training crawlers, AI search indexers, and user-triggered AI fetchers. | P0 |
 | FR-ACS-03 | *Strict* level: also cover dual-use crawlers whose data feeds AI features (for example, Googlebot, Applebot, OAI-AdsBot), with a warning about collateral impact. | P1 |
 | FR-ACS-04 | *AI service egress control*: per-app allow, block, or ask for DNS lookups of AI inference and API endpoints. Verified official AI apps are allowed by default. | P1 |
 | FR-ACS-05 | Exposure check that reports the device's realistic reachability (global IPv6, open Wi-Fi, wireless debugging where readable). | P1 |

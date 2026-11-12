@@ -30,11 +30,11 @@ engine version supports. Rules and models are versioned with
 | :- | :- | :- |
 | `manifest.json` and `manifest.sig` | `intel:client`, `core:security` | ADR-0006 |
 | IOC sets: sorted arrays of hashes | `engine:signatures` | `docs/features/malware-detection.md`, "IOC matching (`engine:signatures`)" |
-| `rules.pb` | `engine:heuristics` | `docs/features/malware-detection.md`, "Metadata heuristics (`engine:heuristics`)" |
+| `rules.pb` (from Phase 6) | `engine:heuristics` | `docs/features/malware-detection.md`, "Metadata heuristics (`engine:heuristics`)" |
 | The LiteRT model | `engine:ml` | `docs/features/malware-detection.md`, "ML classifier (`engine:ml`)" |
 | Domain category sets: sorted arrays of 64-bit hashes, including `ai_service` | `shield:dns` | `docs/features/network-protection.md`, "DNS engine (`shield:dns`)"; `docs/features/ai-crawler-shield.md`, "AI service egress control (DNS)" |
 | `crawler_ranges.pb` | `RouteBuilder` in `shield:vpn` | `docs/features/ai-crawler-shield.md`, "Route set compilation (CI, `tools/intel-pipeline`)" |
-| `ai_registry.pb` | `ai:guard` | `docs/features/ai-threat-defense.md`, "AI-1. AI app impersonation" |
+| `ai_registry.pb` | The AI egress control's pre-allow list (Phase 4), then `ai:guard` | `docs/features/ai-threat-defense.md`, "AI-1. AI app impersonation"; `docs/features/ai-crawler-shield.md`, "AI service egress control (DNS)" |
 | `ai_sdk_fingerprints.pb` | `ai:guard` | `docs/features/ai-threat-defense.md`, "AI-2. AI access audit" |
 | A list of high-value brands | Lookalike detection | `docs/features/network-protection.md`, "Categories" |
 | An OS support table | The audit's OS support check | `docs/features/device-security-audit.md`, "Posture checks (FR-AUD-01)" |

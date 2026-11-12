@@ -111,10 +111,8 @@ doesn't apply.
 - Run the narrowest relevant check first (`./gradlew :<module>:test`), then
   the broader gates.
 - Instrumented tests need a device or emulator. Run them if `adb devices`
-  shows one; otherwise list them as not run. CI is set up to run them on
-  API 29 and API 37 emulators, but CI on `main` currently fails on
-  dependency verification (`README.md`, "Status"), so the API 29 tests have
-  not run anywhere yet.
+  shows one; otherwise list them as not run. CI runs them on API 29 and
+  API 37 emulators; locally only API 37 has been used so far.
 - Record a decision with `/record-decision`. Only the user marks an ADR
   *Accepted*.
 - Delegate reviews to the agents above, by what changed.

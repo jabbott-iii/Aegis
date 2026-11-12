@@ -11,8 +11,9 @@ and stays small. Behavior is specified in
 `docs/features/network-protection.md` and
 `docs/features/ai-crawler-shield.md`. Nothing is built yet. Phase 3 builds
 the Shield; Phase 4 adds the AI Crawler Shield's prefix routes and the AI
-service egress control. Spike S1 blocks both phases, and S2 blocks
-Phase 4.
+service egress control. Spike S1 gates the VPN service, the encrypted
+upstream and per-app attribution (P3.1, P3.3, P3.4), and S2 gates the
+route set (P4.2).
 
 ## Contents
 
@@ -82,8 +83,10 @@ through the Shield").
 4. **Block:** answer NXDOMAIN with a negative TTL and an SOA in the
    authority section, increment `BlockCounter`, and queue a notification.
 5. **Forward:** send through the configured upstream, DoH (OkHttp,
-   HTTP/2) or DoT on a protected socket, falling back to the underlying
-   network's resolvers. Answers are relayed unchanged.
+   HTTP/2) or DoT on a protected socket. If it is unreachable, fall back to
+   the underlying network's resolvers with a visible alert (fail-open). The
+   network resolver is the upstream only when the user selects it
+   (FR-NET-10). Answers are relayed unchanged.
 6. **TCP fallback:** an answer larger than the client's advertised UDP size
    is returned truncated (TC=1), and the client retries over TCP. A minimal
    TCP responder serves port 53 on the virtual address only. S1 scopes it.
@@ -135,7 +138,9 @@ interactions"):
 
 - **`shield.db`** holds `BlockCounter` aggregates only, never full query
   logs, for 7 days (FR-NET-03, `core-data.md`). The main process reads the
-  counters for the status panels (FR-ACS-06). Its key is
+  counters for the status panels (FR-ACS-06). It also holds the
+  `AiEgressPolicy` rows, which `:shield` owns; the UI reads and writes them
+  through a non-exported bound service in `:shield`. Its key is
   `SecretId.SHIELD_DATABASE`, which `core:security` already defines.
 - **Settings** come from the multi-process DataStore that Phase 0 built
   (`core-data.md`, "Settings store").
@@ -164,17 +169,17 @@ interactions"):
 
 ## Spikes
 
-- **S1** (blocks Phases 3 and 4): whether a split-routed `VpnService`
+- **S1** (gates P3.1, P3.3 and P3.4): whether a split-routed `VpnService`
   intercepts DNS reliably, including the TCP fallback; the latency and
   battery cost; which foreground-service type applies; the behavior with
   Private DNS and with Always-on or *Block connections without VPN*; and
   the cost of per-packet `getConnectionOwnerUid`. Pass: p95 added DNS
   latency of 5 ms or less, no connectivity loss across 24 h on 3 OEMs, and
   a documented behavior matrix.
-- **S2** (blocks Phase 4): how many routes the VPN can install (1k, 5k and
+- **S2** (gates P4.2): how many routes the VPN can install (1k, 5k and
   10k prefixes) on low-end and OEM devices, with the apply time and memory
   cost. Pass: a safe route cap, chosen and documented.
-- **S3** (blocks Phase 4's UI copy): whether replies from on-device
+- **S3** (gates Phase 4's UI copy, P4.7): whether replies from on-device
   listening sockets to a routed crawler prefix are captured. The working
   assumption is that inbound blocking is not provided. "Inbound" claims
   stay forbidden until S3 passes (`AGENTS.md` rule 10, FR-ACS-08;
@@ -217,7 +222,8 @@ interactions"):
 ## Open questions
 
 - **The default DNS upstream** (`docs/00-overview.md`, "Open decisions"
-  #6): the network resolver, a security-focused DoH resolver, or a user
-  choice at onboarding. Whichever is chosen must be disclosed.
+  #6): a security-focused DoH resolver, or a user choice of encrypted
+  upstream at onboarding. The network resolver is never the default
+  (FR-NET-10). Whichever is chosen must be disclosed.
 - **Lockdown, Private DNS and the foreground-service type** wait on S1.
 - **The route cap** waits on S2.

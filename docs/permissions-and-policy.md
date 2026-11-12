@@ -35,7 +35,7 @@ and the draft Data safety answers.
 
 | Permission | Why not |
 | :- | :- |
-| `READ_SMS`, `RECEIVE_SMS`, call log | Play limits these to default handlers and narrow exceptions. The anti-smishing exception requires "a track record of significant protection". The notification listener covers the use case instead. |
+| `READ_SMS`, `RECEIVE_SMS`, `SEND_SMS`, call log | Play limits these to default handlers and narrow exceptions. The anti-smishing exception requires "a track record of significant protection". The notification listener covers the use case instead. |
 | `BIND_ACCESSIBILITY_SERVICE` | ADR-0004. Play's accessibility policy and Android 17's Advanced Protection Mode both restrict non-accessibility-tool use. It is also the top capability that malware abuses, and a security app shouldn't normalize it. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Restricted by Play. Aegis links to the battery settings with guidance instead. |
 | Location (fine or coarse) | Only needed for Wi-Fi SSID and BSSID, which Aegis doesn't read |
@@ -100,11 +100,12 @@ before submission.
     video of 90 s or less and a separate video of the disclosure and
     consent flow.
   - Re-submit the form whenever VpnService usage changes.
-- **Encryption clause:** the policy says VPN apps "must encrypt the data
-  from the device to the VPN tunnel endpoint". Aegis's tunnel ends on the
-  device, and forwarded DNS uses DoH or DoT. Say this explicitly in the
-  declaration (risk R2, `docs/00-overview.md`, "Top risks and
-  mitigations").
+- **Encryption clause:** the policy says VPN apps "must encrypt the data from
+  the device to the VPN tunnel endpoint". Aegis's tunnel ends on the device,
+  and forwarded DNS uses DoH or DoT by default (the network resolver only when
+  the user selects it, or as a visible fail-open fallback, FR-NET-10). Say
+  this explicitly in the declaration (risk R2, `docs/00-overview.md`, "Top
+  risks and mitigations").
 
 ## Target SDK and platform
 
@@ -139,7 +140,7 @@ data processed only on the device isn't "collected". The draft answers:
 | :- | :- | :- | :- |
 | Installed apps | No | No | Processed on the device |
 | Messages (notification text) | No | No | In memory only, never persisted |
-| Web browsing (DNS lookups) | **Decide at submission** | No | Lookups are forwarded to the DNS upstream the user selected, as part of providing the service, and are processed only in memory. Play may count forwarding to a third party as collection, in which case the answer is likely "collected, processed ephemerally, required for the feature". Confirm against Play's current definitions. Aggregated counters stay on the device. |
+| Web browsing (DNS lookups) | **Decide at submission** | No | Lookups are forwarded to the configured DNS upstream, as part of providing the service, and are processed only in memory. Play may count forwarding to a third party as collection, in which case the answer is likely "collected, processed ephemerally, required for the feature". Confirm against Play's current definitions. Aggregated counters stay on the device. |
 | Files and docs | No | No | Scanned on the device |
 | Crash logs | No (1.0) | No | If opt-in crash reporting is added later, update this |
 

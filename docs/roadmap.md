@@ -6,14 +6,19 @@ How to use this file:
   `Depends` line is ticked. Phases 1 and 2 run in parallel. Phases 5 and 6
   can too, if a second contributor joins.
 - The `Depends` lines also carry the phase-level order. A spike gates
-  every task in the phases its `Blocks` line names: Phase 1 waits on S4,
-  Phase 3 on S1, Phase 4 on S1 and S2 (and its UI copy, P4.7, on S3),
-  Phase 5 on S5, S6 and S7, and Phase 6 on S4 and S5. The arrows in the
-  delivery overview hold too: Phases 1 and 2 build on the Phase 0 tasks
-  they name, Phases 3, 5 and 6 start after M1 (P2.7), Phase 4 follows
-  Phase 3 (P4.1 depends on P3.1), M3 (P5.10) follows M2 (P4.8), and Phase
-  7 follows M3 and Phase 6. Each task lists these in its `Depends` line,
-  or depends on a task that does.
+  only the tasks whose design uses its answer (decided by the owner on
+  2026-11-11): its `Blocks` line names them, and each of them names the
+  spike in its `Depends` line. S1 gates P3.1, P3.3 and P3.4; S2 gates
+  P4.2; S3 gates P4.7; S4 gates P1.4, P1.6, P1.14 and P6.1; S5 gates P5.4
+  and P6.4; S7 gates P5.4; and S6 gates only the post-1.0 provenance
+  check. The arrows in the delivery overview hold too: Phases 1 and 2
+  build on the Phase 0 tasks they name, Phases 3, 5 and 6 start after M1
+  (P2.7), Phase 4 follows Phase 3 (P4.1 depends on P3.1), M3 (P5.10)
+  follows M2 (P4.8) and needs P6.1 through P5.2, and Phase 7 follows M3
+  and Phase 6. Each task lists these in its `Depends` line, or depends on
+  a task that does. Phase 1 and 2 tasks don't wait for the ADR review
+  (P0.9): a task that relies on an ADR still *Proposed* after P0.9 stops
+  and asks the owner (`/next-task`).
 - `/next-task [task-id]` picks the first unblocked task, or the one named,
   and carries it through the definition of done. Requirement work inside a
   task follows `/implement-requirement <ID>` for each ID on its
@@ -51,11 +56,9 @@ How to use this file:
   the honest-claims rule (`AGENTS.md` rule 10).
 - Exit lines are checked by the owner.
 
-Status: **Phase 0 in progress** (2026-11-07). The build and tooling tasks
-are done and verified locally, except CI, which hasn't passed on GitHub
-yet (P0.3). P0.1, P0.2 and P0.4–P0.8 were ticked on that local
-verification (2026-11-01) before CI passed on GitHub, so for them the
-definition of done's "CI is green" is met only when P0.3 is. Spikes S1–S7 and
+Status: **Phase 0 in progress** (2026-11-11). The build and tooling tasks
+P0.1–P0.8 are done and verified, and CI and CodeQL pass on GitHub for
+`main` (P0.3, 2026-11-08). Spikes S1–S7, the ADR review (P0.9), and
 everything from Phase 1 on haven't started. A ticked box is done. The
 phases, their order, and the estimates are a draft for owner review
 (2026-11-01).
@@ -164,7 +167,7 @@ evidence for the riskiest platform questions (spikes S1–S7).
     hand. CI's plain `detekt` has no type resolution, so `checkSourceRules`
     covers the critical rules.
 
-- [ ] **P0.3 — CI on GitHub Actions**
+- [x] **P0.3 — CI on GitHub Actions**
   - Depends: P0.1, P0.2
   - Requirements: NFR-SEC-07
   - Do:
@@ -202,10 +205,13 @@ evidence for the riskiest platform questions (spikes S1–S7).
     build, and `connectedDebugAndroidTest` on an API 37 emulator, with the
     file unchanged (`docs/02-dependency-policy.md`, "Dependency
     verification").
-  - ⏳ needs a green CI run on GitHub once that fix is pushed.
-  - ⏳ needs a CI run: the instrumented tests have never run on API 29.
-    Locally they ran only on an API 37 emulator. CI's API 29 job covers
-    them.
+  - Note: done 2026-11-08. CI run 42443801036 on `main` (commit 988fd42)
+    passed all four jobs: the build, unit tests and static checks; the
+    instrumented smoke tests on API 37 and on API 29; and the hook
+    self-tests. CodeQL passed on `main` (scheduled run 42561989949,
+    2026-11-09). Checked with `gh run list --branch main` on 2026-11-11.
+  - Note: branch protection is the owner's step, and it isn't on yet:
+    on 2026-11-11 `main` had no protection rules and no rulesets.
 
 - [x] **P0.4 — `core:ui` design system**
   - Depends: P0.1
@@ -337,7 +343,7 @@ are never invented.
 
 - [ ] **S1 — VPN DNS interception: latency, battery, and coexistence**
   - Depends: P0.1
-  - Blocks: Phase 3, Phase 4
+  - Blocks: P3.1, P3.3 and P3.4 (Phase 4 follows through P3.1)
   - Requirements: informs FR-NET-01, FR-NET-05, NFR-PERF-02, NFR-BAT-01
     (ADR-0003)
   - Do:
@@ -361,7 +367,7 @@ are never invented.
 
 - [ ] **S2 — VPN route capacity**
   - Depends: P0.1
-  - Blocks: Phase 4
+  - Blocks: P4.2 (the route cap)
   - Requirements: informs FR-ACS-09
   - Do: how many routes can the VPN install (1k, 5k and 10k prefixes) on
     low-end and OEM devices, and what are the apply time and memory cost?
@@ -404,7 +410,7 @@ are never invented.
 
 - [ ] **S4 — APK and DEX analysis throughput**
   - Depends: P0.1
-  - Blocks: Phase 1, Phase 6
+  - Blocks: P1.4, P1.6, P1.14 and P6.1
   - Requirements: informs FR-SCAN-02, FR-DET-03, NFR-PERF-01,
     NFR-PERF-04, NFR-SEC-02
   - Do:
@@ -422,7 +428,7 @@ are never invented.
 
 - [ ] **S5 — LiteRT model cost**
   - Depends: P0.1
-  - Blocks: Phase 5, Phase 6
+  - Blocks: P5.4 and P6.4
   - Requirements: informs FR-DET-04, FR-AI-04, NFR-SIZE-01
   - Do: the size and latency of LiteRT models for the APK classifier and
     for a small scam-text classifier.
@@ -433,7 +439,7 @@ are never invented.
 
 - [ ] **S6 — `c2pa-android` integration**
   - Depends: P0.1
-  - Blocks: Phase 5
+  - Blocks: the post-1.0 provenance check (see "Backlog"), not a 1.0 phase
   - Requirements: informs FR-AI-06, NFR-SIZE-01
   - Do: the APK size per ABI with `c2pa-android`, and validation of the
     C2PA sample corpus.
@@ -444,7 +450,7 @@ are never invented.
 
 - [ ] **S7 — Notification-listener reliability**
   - Depends: P0.1
-  - Blocks: Phase 5
+  - Blocks: P5.4
   - Requirements: informs FR-AI-04
   - Do: notification-listener reliability on Pixel, Samsung and Xiaomi
     (background kills), plus the Android 15+ sensitive-notification
@@ -475,20 +481,21 @@ and the device audit (`docs/features/malware-detection.md`,
 `docs/features/device-security-audit.md`). **Effort:** about 5 weeks.
 **Milestone:** M1 Scanner alpha, together with Phase 2.
 
-Spike S4 blocks this phase. Open decision #9 is decided before this phase
+Spike S4 gates P1.4, P1.6 and P1.14. Open decision #9 is decided before
+this phase
 stores anything in `app.db`.
 
-Jazzer joins the `aegis.jvm.engine` plugin with the first parser, which
-the build docs expect in this phase (`docs/04-quality.md`, "Test layers"),
-and CI's short fuzz runs start with it (P0.3). No Phase 1 task names a
-parser, though: the first task with a Jazzer harness is P3.2
-(`shield:dns`), and P6.1 brings the APK, DEX and ZIP parsers. Ask the
-owner where the first parser goes (see the note on P1.12). The task that
-wires Jazzer also sets the command that later `Verify` lines call "the
-module's Jazzer fuzz target". P3.2 does this if no earlier task has.
+The first parser lands in this phase (decided by the owner on
+2026-11-11): P1.14 creates the `:parser` process and the ZIP layer of
+`engine:apk` for the file scans, and P6.1 adds the manifest, DEX and
+native features. Jazzer joins the `aegis.jvm.engine` plugin with it
+(`docs/04-quality.md`, "Test layers"), CI's short fuzz runs start with it
+(P0.3), and P1.14 sets the command that later `Verify` lines call "the
+module's Jazzer fuzz target". P1.14 is numbered after P1.13 so that the
+existing task IDs stay stable; P1.12 and P1.13 depend on it.
 
 - [ ] **P1.1 — `testing:fixtures`: benign fixture apps**
-  - Depends: P0.1, S4
+  - Depends: P0.1
   - Requirements: — (test support for the Phase 1 acceptance criteria)
   - Do: benign APKs built from source that **emulate** risky profiles:
     they request the banking-trojan permission set, declare accessibility
@@ -581,11 +588,12 @@ module's Jazzer fuzz target". P3.2 does this if no earlier task has.
     `./gradlew test koverVerify`
   - Note: H-DROP-01's embedded APK or DEX in assets comes from the static
     stage (P6.1). The rule thresholds are tuned against the benign corpus
-    (P6.3). The rules live in the bundle (`rules.pb`); the updatable rules
-    engine is P6.2.
+    (P6.3). Until P6.2, the v1 rules are Kotlin code in
+    `engine:heuristics`; P6.2 moves them into `rules.pb` in the bundle
+    (decided by the owner on 2026-11-11).
 
 - [ ] **P1.6 — Scan pipeline, triggers, and verdict aggregation**
-  - Depends: P1.3, P1.4, P1.5
+  - Depends: S4, P1.3, P1.4, P1.5
   - Requirements: FR-SCAN-02, FR-SCAN-03, FR-SCAN-04, FR-SCAN-07,
     NFR-PERF-01, NFR-PERF-04
   - Do:
@@ -630,7 +638,7 @@ module's Jazzer fuzz target". P3.2 does this if no earlier task has.
     the budgets on the reference mid-range device
 
 - [ ] **P1.7 — Onboarding and notification policy**
-  - Depends: P0.4, S4
+  - Depends: P0.4
   - Requirements: FR-UX-01, FR-UX-03, FR-UX-04
   - Do: `feature:onboarding` requests nothing up front. Each permission is
     requested in context, behind its own prominent disclosure
@@ -733,8 +741,33 @@ module's Jazzer fuzz target". P3.2 does this if no earlier task has.
     Play Integrity and Play Protect verdicts (FR-AUD-04) are in the
     Backlog.
 
+- [ ] **P1.14 — `:parser` and the ZIP layer of `engine:apk`**
+  - Depends: S4, P0.1, P0.5
+  - Requirements: NFR-SEC-02 (for FR-SCAN-05 and FR-SCAN-06)
+  - Do:
+    - Create `engine:apk` (pure Kotlin/JVM, through `/new-module`) with the
+      ZIP walker only: entry count, compression ratios, nested APK, DEX or
+      JAR entries, and the hashes of contained APKs (APKS and XAPK splits).
+      Limits, as in P6.1: at most 20k entries, at most 2 GB uncompressed,
+      ratio ≤ 100:1, and a 30 s wall clock per file. Hostile input returns
+      `ParseResult.Rejected`, never a throw.
+    - Create the `:parser` process: `android:isolatedProcess="true"`, no
+      permissions, no network, no file system. Input arrives as
+      `ParcelFileDescriptor`s over AIDL, in the shape S4 settles. Output is
+      bounded features and hashes, never raw file content.
+    - Wire Jazzer into `aegis.jvm.engine`, with a fuzz harness for the ZIP
+      walker. Start CI's short fuzz runs (P0.3), and set the command for
+      "the module's Jazzer fuzz target".
+  - Accept: a fixture zip bomb produces *Unscannable* within 30 s, with no
+    crash in the main process. A malformed ZIP corpus is rejected with
+    `ParseResult.Rejected` instead of a throw. APK parsing runs only in
+    `:parser` (`AGENTS.md` rule 6).
+  - Verify: `./gradlew :engine:apk:test` (created here);
+    `./gradlew test koverVerify`; the module's Jazzer fuzz target;
+    `./gradlew connectedDebugAndroidTest`
+
 - [ ] **P1.12 — File scan v1**
-  - Depends: P1.4, P1.6
+  - Depends: P1.4, P1.6, P1.14
   - Requirements: FR-SCAN-06, FR-SCAN-08, NFR-SEC-03
   - Do:
     - A single-file scan through the system picker
@@ -751,14 +784,12 @@ module's Jazzer fuzz target". P3.2 does this if no earlier task has.
     without storage permission (FR-SCAN-06). No exported component lacks a
     permission or explicit input validation (NFR-SEC-03).
   - Verify: `./gradlew test`; `./gradlew connectedDebugAndroidTest`
-  - Note: the threat model has the share activity parse its content in
-    `:parser` (`docs/threat-model.md`, B3), and `AGENTS.md` rule 6 puts APK
-    parsing there, but `engine:apk` and `:parser` arrive in P6.1. Ask the
-    owner which parser this task uses, and whether `:parser` is set up here
-    or waits for P6.1.
+  - Note: the share activity's content is parsed in `:parser`
+    (`docs/threat-model.md`, B3; `AGENTS.md` rule 6), with P1.14's ZIP
+    layer. Manifest, DEX and native features join in P6.1.
 
 - [ ] **P1.13 — Shared-storage file scanning**
-  - Depends: P1.12
+  - Depends: P1.12, P1.14
   - Requirements: FR-SCAN-05
   - Do: with All files access (`MANAGE_EXTERNAL_STORAGE`, opt-in from
     Settings through the special-access screen, behind the All files
@@ -890,8 +921,28 @@ weeks, in parallel with Phase 1. **Milestone:** M1 Scanner alpha.
   - Note: no phase's original scope names FR-INTEL-05. It sits here
     with `attribution.json`.
 
+- [ ] **P2.8 — Signing-certificate self-check**
+  - Depends: P0.4, P0.6
+  - Requirements: NFR-SEC-06 (`docs/threat-model.md`, B3)
+  - Do: per `docs/subsystems/core-security.md` ("Integrity self-check
+    (planned)"): at startup, `core:security` compares Aegis's own signing
+    certificates (all signers, from `signingInfo`) with the expected SHA-256
+    digests for the build type: the Play App Signing certificate for release
+    builds, and the debug certificate for debug builds. The digests are build
+    configuration, not secrets. On a mismatch, the app shows a warning screen
+    that says this copy may have been modified, with copy that follows
+    `.claude/rules/ui-and-copy.md`.
+  - Accept: a re-signed build shows the warning screen, and a correctly
+    signed build doesn't (`docs/threat-model.md`, B3).
+  - Verify: `./gradlew :core:security:test`;
+    `./gradlew connectedDebugAndroidTest` (including a re-signed build)
+  - Note: the owner scheduled this before M1, the first Play upload, on
+    2026-11-11. It is numbered P2.8 so that the existing task IDs stay
+    stable, and P2.7 depends on it. The release digest is known once the
+    app exists in the Play Console. P7.1's tamper testing covers it again.
+
 - [ ] **P2.7 — Scanner alpha on the internal testing track**
-  - Depends: P1.1–P1.13, P2.2, P2.5, P2.6
+  - Depends: P1.1–P1.14, P2.2, P2.5, P2.6, P2.8
   - Requirements: —
   - Do: run the M1 checks: the AMTSO Android feature-settings checks
     (after checking their participation terms) and the fixture apps, an
@@ -911,7 +962,7 @@ QR checkers, and network checks (`docs/features/network-protection.md`,
 ADR-0003, ADR-0002). **Effort:** about 5 weeks. **Milestone:** M2 Shield
 beta, together with Phase 4.
 
-Spike S1 blocks this phase.
+Spike S1 gates P3.1, P3.3 and P3.4.
 
 - [ ] **P3.1 — `shield:vpn`: split-routed `VpnService`**
   - Depends: S1, P2.4, P2.7
@@ -935,7 +986,7 @@ Spike S1 blocks this phase.
     on/off state. It checks the settings reset marker and tells the user.
 
 - [ ] **P3.2 — `shield:dns`: parser and domain matcher**
-  - Depends: S1, P2.4, P2.7
+  - Depends: P2.4, P2.7
   - Requirements: FR-NET-02
   - Do: in `shield:dns` (pure Kotlin), per
     `docs/features/network-protection.md` ("Design"):
@@ -959,29 +1010,31 @@ Spike S1 blocks this phase.
   - Verify: `./gradlew :shield:dns:test` (created here);
     `./gradlew test koverVerify`; the module's Jazzer fuzz target;
     `./gradlew connectedDebugAndroidTest`
-  - Note: if no earlier task has wired Jazzer (see the Phase 1 intro),
-    this task adds it to `aegis.jvm.engine`, starts CI's short fuzz runs
-    (P0.3), and sets the command for "the module's Jazzer fuzz target".
+  - Note: Jazzer is wired in P1.14; this task adds the DNS parser's
+    harness.
 
 - [ ] **P3.3 — Encrypted upstream and TCP fallback**
-  - Depends: P3.1, P3.2; open decision #6
+  - Depends: S1, P3.1, P3.2; open decision #6
   - Requirements: FR-NET-10, NFR-PERF-02, NFR-PRIV-01
   - Do: forward allowed lookups through the configured upstream: DoH
-    (OkHttp, HTTP/2) or DoT on a protected socket, falling back to the
-    underlying network's resolvers. Relay answers unchanged. If an answer
+    (OkHttp, HTTP/2) or DoT on a protected socket. If it is unreachable,
+    fall back to the underlying network's resolvers with a visible alert
+    (fail-open). Relay answers unchanged. If an answer
     is larger than the client's advertised UDP size, return it truncated
     (TC=1); the client retries over TCP, so the engine has a minimal TCP
     responder for port 53 on the virtual address only, scoped in S1. The
     default upstream is disclosed in the VPN disclosure.
-  - Accept: forwarded DNS uses an encrypted upstream (DoH or DoT), with the
-    network resolver as a selectable alternative (FR-NET-10). The Shield
+  - Accept: forwarded DNS uses an encrypted upstream (DoH or DoT) by
+    default. The network resolver is used only when the user selects it,
+    or as the fail-open fallback with a visible alert, and is never the
+    default (FR-NET-10). The Shield
     adds ≤ 5 ms p95 to DNS resolution (NFR-PERF-02).
   - Verify: `./gradlew :shield:dns:test`;
     `./gradlew connectedDebugAndroidTest`; the latency on the reference
     mid-range device
 
 - [ ] **P3.4 — Per-app attribution and block notifications**
-  - Depends: P3.2
+  - Depends: S1, P3.2
   - Requirements: FR-NET-03, FR-NET-04
   - Do:
     - `UidAttributor`: `ConnectivityManager.getConnectionOwnerUid`
@@ -1064,7 +1117,7 @@ Spike S1 blocks this phase.
   - Note: a `foss` flavor would use ZXing instead (open decision #3).
 
 - [ ] **P3.9 — Network checks**
-  - Depends: S1, P0.4, P2.7
+  - Depends: P0.4, P2.7
   - Requirements: FR-NET-08
   - Do: open, WEP, or otherwise weak Wi-Fi from
     `WifiInfo.getCurrentSecurityType()` on API 31+, with a "not available"
@@ -1088,7 +1141,8 @@ Spike S1 blocks this phase.
     flow, for the Play Console VpnService declaration. Document the VPN
     use in the store listing. The in-app disclosure is separate from other
     disclosures. The declaration states that the tunnel ends on the device
-    and that forwarded DNS uses an encrypted upstream (FR-NET-10, risk R2).
+    and that forwarded DNS uses an encrypted upstream by default
+    (FR-NET-10, risk R2).
     The Shield never manipulates ad or monetization traffic.
   - Accept: every item the policy requires
     (`docs/features/network-protection.md`, "Play policy") exists. The
@@ -1121,17 +1175,21 @@ Phase 4).
 check (`docs/features/ai-crawler-shield.md`). **Effort:** about 2.5 weeks.
 **Milestone:** M2 Shield beta.
 
-Open decision #1 (the feature's scope) comes first. Spike S1 blocks this
-phase, S2 sets the route cap, and S3 decides the UI copy.
+Open decision #1 (the feature's scope) comes first. The phase follows
+S1 through P3.1, S2 sets the route cap (P4.2), and S3 decides the UI copy
+(P4.7).
 
 - [ ] **P4.1 — Crawler range ingestion**
-  - Depends: P2.2, P3.1, S2; open decision #1
+  - Depends: P2.2, P3.1; open decision #1
   - Requirements: FR-ACS-02, FR-ACS-03, FR-ACS-09
   - Do: pipeline adapters (`/add-intel-source`) for the published crawler
     and fetcher IP ranges in `docs/features/ai-crawler-shield.md` ("Data:
     crawler range sources"): OpenAI, Perplexity, Anthropic and Common
-    Crawl at Standard; Apple and Google at Strict. Google's user-triggered
-    agents stay a candidate until what they cover is confirmed. Ship
+    Crawl at Standard; Apple and Google's common crawlers at Strict. Google's
+    four other files (special crawlers, user-triggered fetchers, Google-owned
+    user-triggered fetchers, and user-triggered agents) are candidates: this
+    task confirms what each covers and proposes its category to the owner,
+    and none is enforced until then (decided by the owner on 2026-11-11). Ship
     derived prefixes only, never the operators' raw files. Per source:
     1. Fetch, recording the HTTP date and ETag, and parse its JSON format.
     2. Validate with the P2.2 gates.
@@ -1195,29 +1253,38 @@ phase, S2 sets the route cap, and S3 decides the UI copy.
     Always-on)
 
 - [ ] **P4.4 — AI service egress control**
-  - Depends: P3.4, P4.3
+  - Depends: P2.1, P3.4, P4.3
   - Requirements: FR-ACS-04
   - Do: per `docs/features/ai-crawler-shield.md` ("Design"):
     - The `ai_service` domain category, compiled from `ai-services.yaml`;
       each host cites the vendor's documentation.
     - `AiEgressPolicy(packageName, certSha256, mode)`, per app, with
       allow and ask modes, plus the block mode that FR-ACS-04 and the
-      spec give.
+      spec give. It lives in `shield.db`, owned by `:shield`; the UI reads
+      and writes it through a non-exported bound service in `:shield`,
+      listed in `docs/permissions-and-policy.md` ("Exported components and
+      merged manifest entries").
       An unknown app defaults to ask: the first lookup returns NXDOMAIN
       and posts "*App* tried to reach *OpenAI API*. Allow / Keep blocked",
       at most once per app per hour.
     - Shown limits: apps that proxy AI calls through their own servers,
       use DoH, or hardcode IP addresses aren't controlled. With Private
       DNS in strict mode, egress control shows a warning.
+    - The official AI app registry, `ai_registry.pb` (from
+      `ai-registry.yaml`), per `docs/features/ai-threat-defense.md` ("AI-1.
+      AI app impersonation"): brand, official package names,
+      signing-certificate SHA-256 values, and expected installers. Every
+      entry is verified against the store listing and a certificate
+      observed on a clean install before it ships. This task uses it to
+      pre-allow verified official AI apps; P5.1 reuses it.
   - Accept: with egress control on, a non-allowlisted test app resolving a
     listed AI API domain gets NXDOMAIN, and an *Ask* prompt appears (at
     most one per app per hour). Verified official AI apps (by package and
     certificate) are pre-allowed.
   - Verify: `./gradlew :shield:dns:test`;
     `./gradlew connectedDebugAndroidTest`
-  - Note: the verified official AI apps come from the impersonation
-    registry, which P5.1 builds. Phase 4 comes before Phase 5, so agree
-    with the owner how this task gets the registry data.
+  - Note: the registry is built here, not in P5.1, because Phase 4 comes
+    before Phase 5 (decided by the owner on 2026-11-11).
 
 - [ ] **P4.5 — Exposure check**
   - Depends: P4.3
@@ -1268,11 +1335,10 @@ phase, S2 sets the route cap, and S3 decides the UI copy.
     checklist runs on every UI change (part of the definition of done).
   - Verify: the copy checklist against the spec's copy constraints; a
     `policy-privacy-reviewer` review
-  - Note: the spec's approved wording includes "Blocks connections to and
-    from known AI crawler networks", but its S3 section allows "Blocks
-    connections to and from…" only if S3 passes, and otherwise prescribes
-    "Blocks connections from this device to known AI crawler networks".
-    Ask the owner which applies before writing the copy.
+  - Note: the owner settled the wording on 2026-11-11. Until S3 passes,
+    the copy says "Blocks connections from this device to known AI crawler
+    networks". "Blocks connections to and from…" is allowed only after S3
+    passes.
 
 - [ ] **P4.8 — Shield beta on the closed testing track**
   - Depends: P3.1–P3.11, P4.1–P4.7; open decision #2
@@ -1295,23 +1361,23 @@ attributable to the Shield is ≤ 2% per day on the device matrix.
 **Milestone:** M3 AI defense beta.
 
 The work goes in priority order: P5.1, then P5.2 and P5.3, P5.4, P5.5,
-P5.6, and P5.7. Spikes S5, S6 and S7 block this phase. All verdicts
+and P5.7. Spikes S5 and S7 gate P5.4. The synthetic-media
+provenance check (formerly P5.6) moved to "Backlog" on 2026-11-11 because
+FR-AI-06 is post-1.0; the other task IDs are unchanged. P5.2 needs Phase
+6's static stage (P6.1), so M3 waits on P6.1 too. All verdicts
 are deterministic (rules, IOCs, and classifiers with fixed thresholds);
 an optional LLM may explain a finding but never decides one, and untrusted
 content never acts as instructions (ADR-0005, `AGENTS.md` rule 3).
 
 - [ ] **P5.1 — AI app impersonation**
-  - Depends: S5, S6, S7, P1.6, P2.1, P2.7; open decision #8 if `ai:guard`
+  - Depends: P1.6, P2.1, P2.7, P4.4; open decision #8 if `ai:guard`
     isn't pure
   - Requirements: FR-AI-01
   - Do: in `ai:guard`, per "AI-1. AI app impersonation":
-    - The official AI app registry, `ai_registry.pb` (from
-      `ai-registry.yaml`): brand, official package names,
-      signing-certificate SHA-256 values, and expected installers, for
-      example `com.openai.chatgpt`, `com.anthropic.claude` and
-      `com.google.android.apps.bard`. Every entry is verified against the
-      store listing and a certificate observed on a clean install before
-      it ships.
+    - Reuse the official AI app registry, `ai_registry.pb`, that P4.4
+      builds: brand, official package names, signing-certificate SHA-256
+      values, and expected installers, for example `com.openai.chatgpt`,
+      `com.anthropic.claude` and `com.google.android.apps.bard`.
     - Lookalike detection: a label or package name with brand tokens
       (after confusable-character folding, edit distance ≤ 2, and token
       matching), or a launcher-icon perceptual hash within the threshold
@@ -1344,10 +1410,12 @@ content never acts as instructions (ADR-0005, `AGENTS.md` rule 3).
   - Accept: apps that embed AI SDKs or runtimes are listed with their
     sensitive capabilities and an explained exposure score (FR-AI-02).
   - Verify: `./gradlew :ai:guard:test`
-  - Note: the static stage is P6.1, so this task waits on Phase 6.
+  - Note: the static stage is P6.1, so this task, and with it M3
+    (P5.10), waits on P6.1 (decided by the owner on 2026-11-11). Phases 5
+    and 6 can run in parallel.
 
 - [ ] **P5.3 — Agent guard**
-  - Depends: S5, S6, S7, P1.3, P1.11, P2.7
+  - Depends: P1.3, P1.11, P2.7
   - Requirements: FR-AI-03
   - Do: per "AI-3. Agent guard": snapshot the enabled accessibility
     services and notification listeners, and compare on app resume, after
@@ -1369,7 +1437,7 @@ content never acts as instructions (ADR-0005, `AGENTS.md` rule 3).
     rule 2, ADR-0004).
 
 - [ ] **P5.4 — Scam and smishing detection**
-  - Depends: S5, S6, S7, P3.7
+  - Depends: S5, S7, P3.7
   - Requirements: FR-AI-04, NFR-PRIV-03
   - Do: per "AI-4. Scam and smishing detection":
     - An opt-in `NotificationListenerService` for messaging, SMS and email
@@ -1415,26 +1483,8 @@ content never acts as instructions (ADR-0005, `AGENTS.md` rule 3).
     without an AccessibilityService, which it deliberately avoids
     (ADR-0004).
 
-- [ ] **P5.6 — Synthetic-media provenance check**
-  - Depends: S5, S6, S7, P6.1
-  - Requirements: FR-AI-06
-  - Do: per "AI-6. Synthetic-media provenance check", on images or video
-    shared to Aegis: read and validate C2PA Content Credentials with
-    `c2pa-android` (signer, claim generator, AI-generation assertions,
-    edit history), and the IPTC digital source type in XMP
-    (`trainedAlgorithmicMedia`, `compositeWithTrainedAlgorithmicMedia`).
-    Parsing runs in `:parser` with size limits.
-  - Accept: the C2PA sample manifests are read and validated. The copy
-    follows the spec: provenance is evidence, not proof; "No Content
-    Credentials found" never means "real"; the UI never says "real" or
-    "fake".
-  - Verify: `./gradlew connectedDebugAndroidTest`
-  - Note: FR-AI-06 is P2 (post-1.0) in `docs/requirements.md`, but it is
-    the fifth item in Phase 5's priority order, and S6 blocks Phase 5 for
-    it. The owner decides whether it ships in 1.0.
-
 - [ ] **P5.7 — Voice-clone safeguards**
-  - Depends: S5, S6, S7, P0.7, P2.7
+  - Depends: P0.7, P2.7
   - Requirements: FR-AI-07
   - Do: per "AI-7. Voice-clone safeguards": a family safe-word helper (the
     user picks a phrase, shares an explainer with family through the share
@@ -1450,7 +1500,7 @@ content never acts as instructions (ADR-0005, `AGENTS.md` rule 3).
     apps can't access call audio.
 
 - [ ] **P5.8 — AI egress monitor**
-  - Depends: S5, S6, S7, P3.4, P4.4
+  - Depends: P3.4, P4.4
   - Requirements: FR-AI-08
   - Do: per "AI-8. AI egress monitor": from the Shield's DNS attribution,
     for each app, which AI services it looked up and how often over 7
@@ -1464,7 +1514,7 @@ content never acts as instructions (ADR-0005, `AGENTS.md` rule 3).
     after the egress control (P4.4).
 
 - [ ] **P5.9 — Aegis's own sensitive screens**
-  - Depends: S5, S6, S7, P0.4, P2.7
+  - Depends: P0.4, P2.7
   - Requirements: FR-AI-09
   - Do: Aegis's sensitive screens use `FLAG_SECURE`, and, on API 34+,
     `setAccessibilityDataSensitive` (`docs/01-architecture.md` → "Security
@@ -1475,7 +1525,7 @@ content never acts as instructions (ADR-0005, `AGENTS.md` rule 3).
     with the AI threat defense requirements.
 
 - [ ] **P5.10 — AI defense beta**
-  - Depends: P4.8, P5.1–P5.9
+  - Depends: P4.8, P5.1–P5.5, P5.7–P5.9
   - Requirements: —
   - Do: reach M3, which follows Phase 5 and M2 (P4.8) in the delivery
     overview.
@@ -1492,13 +1542,14 @@ overview: M3 follows Phase 5 and M2.
 the false-positive corpus. **Effort:** about 5 weeks. **Milestone:** feeds
 M4.
 
-Spikes S4 and S5 block this phase.
+Spike S4 gates P6.1, and S5 gates P6.4.
 
 - [ ] **P6.1 — `engine:apk` static features in `:parser`**
-  - Depends: S4, S5, P1.6, P2.7
+  - Depends: S4, P1.6, P1.14, P2.7
   - Requirements: FR-DET-03, NFR-SEC-02
   - Do: DEX static features run inside the isolated parser process, per
-    `docs/features/malware-detection.md` ("Detection pipeline"):
+    `docs/features/malware-detection.md` ("Detection pipeline"). This
+    extends the `:parser` process and the ZIP layer from P1.14:
     - `:parser` is `android:isolatedProcess="true"`: no permissions, no
       network, no file system. Input arrives as `ParcelFileDescriptor`s
       over AIDL.
@@ -1515,8 +1566,8 @@ Spikes S4 and S5 block this phase.
       raw file content. At most 2 concurrent analyses, reduced to 1 under
       thermal throttling or battery saver.
     - The parser choice (dexlib2 or a custom parser) comes from S4. The
-      binary-XML parser, DEX parser and ZIP walker each get a Jazzer fuzz
-      harness.
+      binary-XML parser and the DEX parser each get a Jazzer fuzz harness,
+      like P1.14's ZIP walker.
   - Accept: a fixture zip bomb produces *Unscannable* within 30 s, with no
     crash in the main process. The malformed DEX corpus is rejected with
     `ParseResult.Rejected` instead of a throw.
@@ -1525,11 +1576,12 @@ Spikes S4 and S5 block this phase.
     `./gradlew connectedDebugAndroidTest`
 
 - [ ] **P6.2 — Declarative heuristic rules engine**
-  - Depends: S4, S5, P1.5, P2.4, P2.7
+  - Depends: P1.5, P2.4, P2.7
   - Requirements: FR-DET-02, FR-DET-07
   - Do: a declarative rules engine whose rules ship in the intel bundle
     (`rules.pb`), versioned with `minEngineVersion`, so they can be updated
-    without an app release.
+    without an app release. The v1 rules from P1.5 move into it, keeping
+    their IDs, versions, severities and explanation templates.
   - Accept: heuristic rules are delivered through signed intel bundles and
     take effect without an app release (FR-DET-07).
   - Verify: `./gradlew :engine:heuristics:test`;
@@ -1585,7 +1637,7 @@ Spikes S4 and S5 block this phase.
     model.
 
 - [ ] **P6.5 — Report a false positive**
-  - Depends: S4, S5, P1.8, P2.7
+  - Depends: P1.8, P2.7
   - Requirements: FR-UX-05
   - Do: an in-app "Report a false positive" that produces a local report
     the user can choose to send, by email or through the share sheet.
@@ -1615,11 +1667,9 @@ declarations, and closed testing. **Effort:** about 4 weeks.
   - Accept: the NFR-SEC-06 targets are met, with a full security pass
     before M4.
   - Verify: a `security-reviewer` review; the MASTG and tamper results
-  - Note: no task builds the startup signing-certificate self-check and
-    its warning screen yet (`docs/subsystems/core-security.md`, "Open
-    questions"). The threat model verifies it with an instrumented test on
-    a re-signed build (`docs/threat-model.md`, B3). Ask the owner which
-    phase builds it.
+  - Note: P2.8 builds the startup signing-certificate self-check and its
+    warning screen; this task tests it again against a re-signed build
+    (`docs/threat-model.md`, B3).
 
 - [ ] **P7.2 — Fuzz every parser**
   - Depends: P5.10, P6.1–P6.5
@@ -1745,6 +1795,7 @@ enterprise MDM, and a cloud backend that stores user data) are in
 | Web Risk lookups and cloud reputation; opt-in online reputation in the link checker (P2) | Need a minimal server: open decision #4 |
 | Call screening for number reputation (FR-AI-10, P3), through a `CallScreeningService` | A data source with suitable terms |
 | Optional on-device explanation of findings (P2), for example through the ML Kit GenAI APIs | An on-device model on supported devices. Input only Aegis-generated evidence fields, output display-only, a deterministic template as the fallback |
+| Synthetic-media provenance check (FR-AI-06, P2), formerly P5.6: C2PA Content Credentials and IPTC digital source type, parsed in `:parser` | Post-1.0 (the owner, 2026-11-11). Design in `docs/features/ai-threat-defense.md` ("AI-6. Synthetic-media provenance check"); spike S6 measures its size cost |
 | Classifier-based deepfake detection | Only with an evaluated model, labeled "experimental" |
 | A multilingual scam-text classifier | Later, after the 1.0 classifier (P5.4) |
 | A small prompt-injection classifier | If the AI-5 rules underperform |

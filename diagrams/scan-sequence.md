@@ -83,10 +83,13 @@ sequenceDiagram
     SO->>P: scan(package)
     P->>I: read IOCs, rules and the model (memory-mapped, read-only)
     P->>P: IOC match (hash, pkg+cert) and metadata heuristics
+    P->>G: AI impersonation (metadata only)
+    G-->>P: signals
+    Note over P: a decisive result stops here
     P->>X: analyze(PFD base.apk + splits) over AIDL
     X->>X: parse within size, entry and time limits
     X-->>P: features (manifest, DEX refs, natives), never raw content
-    P->>G: AI guard checks
+    P->>G: AI SDK fingerprints (static features)
     G-->>P: signals
     P->>P: ML score
     P->>A: signals
@@ -96,12 +99,11 @@ sequenceDiagram
     SO->>N: alert if severity ≥ threshold
 ```
 
-- **The order of the detectors.** `docs/01-architecture.md` gives the
-  pipeline's order of cost as IOC → metadata heuristics → AI guard → static
-  features → ML ("Components"), but its flow "New app installed" runs the
-  AI guard checks after the parser returns the static features. This
-  diagram follows the flow. `docs/features/malware-detection.md`
-  ("Detection pipeline") is the spec.
+- **The order of the detectors** is IOC → metadata heuristics and AI
+  impersonation → static features → AI SDK fingerprints → ML
+  (`docs/features/malware-detection.md`, "Detection pipeline"). AI app
+  impersonation needs only metadata, so it runs before the parser; AI SDK
+  fingerprints need the static features, so they run after it.
 - **The parser's limits:** max entries, max uncompressed size, a
   compression-ratio guard against zip bombs, and timeouts.
 - **Detectors plug in.** Each implements

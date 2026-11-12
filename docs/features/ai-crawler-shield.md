@@ -78,8 +78,10 @@ When on:
   overrides.
 - **Copy constraints (FR-ACS-08):** the UI must never say "invisible to
   AI", "AI can't access your data", or "blocks inbound crawlers" unless
-  spike S3 has passed. Approved wording: "Blocks connections to and from
-  known AI crawler networks", "Controls which apps can reach AI services".
+  spike S3 has passed. Approved wording: "Blocks connections from this
+  device to known AI crawler networks", "Controls which apps can reach AI
+  services". "Blocks connections to and from…" is allowed only after S3
+  passes (see "Inbound traffic: spike S3").
 
 ## Requirements and acceptance criteria
 
@@ -114,7 +116,10 @@ device. Full terms are tracked in
 | Common Crawl | CCBot (a widely used AI training corpus) | `https://index.commoncrawl.org/ccbot.json` | Standard |
 | Apple | Applebot (search; its data can train Apple models unless a site opts out with `Applebot-Extended`) | `https://search.developer.apple.com/applebot.json` | Strict |
 | Google | Googlebot and other common crawlers (search; Gemini grounding draws on the index) | `https://developers.google.com/static/crawling/ipranges/common-crawlers.json` | Strict |
-| Google | User-triggered agents | `https://developers.google.com/static/crawling/ipranges/user-triggered-agents.json` | **Candidate.** Classify after confirming what it covers. |
+| Google | Special-case crawlers | `https://developers.google.com/static/crawling/ipranges/special-crawlers.json` | **Candidate.** Classify in P4.1 after confirming what it covers; not enforced until then. |
+| Google | User-triggered fetchers | `https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers.json` | **Candidate.** Classify in P4.1 after confirming what it covers; not enforced until then. |
+| Google | User-triggered fetchers (Google-owned) | `https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers-google.json` | **Candidate.** Classify in P4.1 after confirming what it covers; not enforced until then. |
+| Google | User-triggered agents | `https://developers.google.com/static/crawling/ipranges/user-triggered-agents.json` | **Candidate.** Classify in P4.1 after confirming what it covers; not enforced until then. |
 
 - **Not blockable at the network level, by design:** `Google-Extended` and
   `Applebot-Extended` are robots.txt *control tokens*. They do not crawl
@@ -209,11 +214,14 @@ Strict. Anything left over is reported as *Partial*.
   evidence, meaning the vendor's documentation of the API host.
   Illustrative examples: `api.openai.com`, `api.anthropic.com`,
   `generativelanguage.googleapis.com`.
-- **Policy:** `AiEgressPolicy(packageName, certSha256, mode)`, where mode
-  is allow, block, or ask. The default for an unknown app is **ask**.
-  Verified official AI apps from the impersonation registry
-  (`ai-threat-defense.md`, "AI-1. AI app impersonation") are allowed by
-  default.
+- **Policy:** `AiEgressPolicy(packageName, certSha256, mode)`, where mode is
+  allow, block, or ask. It lives in `:shield`'s `shield.db`, so lookups never
+  wait on the main process; the UI reads and writes it through a non-exported
+  bound service in `:shield`. The default for an unknown app is **ask**.
+  Verified official AI apps from the official AI app registry
+  (`ai_registry.pb`; `ai-threat-defense.md`, "AI-1. AI app impersonation") are
+  allowed by default. Phase 4 builds the registry for this, and AI-1 reuses
+  it.
 - **Ask mode:** the first lookup returns NXDOMAIN and posts a
   notification: "*App* tried to reach *OpenAI API*. Allow / Keep blocked".
   Prompts are rate-limited to one per app per hour.

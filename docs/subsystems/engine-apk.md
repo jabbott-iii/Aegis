@@ -8,8 +8,10 @@ there is contained (`AGENTS.md` rule 6, NFR-SEC-02). It's one of the six pure
 Kotlin/JVM modules: no `android.*` or `androidx.*` imports, and it must
 apply `aegis.jvm.engine`. Its behavior is specified in
 `docs/features/malware-detection.md` ("Static features (`engine:apk`, in
-`:parser`)"). Nothing is built yet. Spike S4 chooses the parser and blocks
-Phases 1 and 6, and Phase 6 builds the DEX static features (FR-DET-03).
+`:parser`)"). Nothing is built yet. Spike S4 chooses the parser and gates
+P1.14 and P6.1. Phase 1 builds the `:parser` process and the ZIP layer for
+the file scans (`docs/roadmap.md`, P1.14), and Phase 6 builds the binary
+manifest, DEX and native features (FR-DET-03, P6.1).
 
 ## Contents
 

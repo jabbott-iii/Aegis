@@ -333,8 +333,8 @@ policy reference before submission.
     justification, which Play reviews.
 - **The VPN encryption clause.** VPN apps "must encrypt the data from the
   device to the VPN tunnel endpoint". Aegis's tunnel ends on the device,
-  and forwarded DNS uses DoH or DoT; the declaration says so explicitly
-  (risk R2).
+  and forwarded DNS uses DoH or DoT by default (FR-NET-10); the
+  declaration says so explicitly (risk R2).
 - **Prominent disclosures.** Each is a separate screen shown immediately
   before the system prompt. The VPN disclosure must be separate from the
   others (`docs/permissions-and-policy.md`, "Prominent disclosures").

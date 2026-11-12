@@ -13,7 +13,7 @@ files.
 
 - **Honest claims.** Describe what Aegis does in platform terms: "scans
   apps after install", "blocks known dangerous domains", "blocks
-  connections to known AI crawler networks".
+  connections from this device to known AI crawler networks".
   - **Forbidden:** "100% protection", "guaranteed", "unhackable",
     "invisible to AI", "AI can't access your data", "real-time file
     protection", "blocks inbound crawlers" (until S3 passes), and "real" or

@@ -40,7 +40,7 @@ flowchart TB
     end
 
     bundles["Signed intel bundles<br/>static hosting on GitHub Releases or a CDN, no user data: planned"]
-    upstream["Encrypted DNS upstream<br/>DoH or DoT, chosen by the user"]
+    upstream["Encrypted DNS upstream<br/>DoH or DoT by default"]
     gha["GitHub Actions<br/>runs the intel pipeline"]
     sources["Public sources<br/>IOC feeds, crawler IP ranges"]
 
@@ -66,8 +66,8 @@ flowchart TB
 
 - **Key property:** no user data leaves the device. Aegis makes two kinds
   of outbound connection: it downloads signed bundles, and it forwards DNS
-  queries that apps would have sent anyway, to an encrypted upstream that
-  the user chooses (`docs/privacy.md`, "What leaves the device").
+  queries that apps would have sent anyway, to an encrypted upstream by
+  default (FR-NET-10; `docs/privacy.md`, "What leaves the device").
 - The bundle host is static hosting and holds no user data.
 
 ## 2. Containers
@@ -92,7 +92,7 @@ flowchart LR
         settings[("Settings DataStore<br/>files/datastore/settings.preferences_pb, multi-process, choices only")]
         secrets[("Database secrets<br/>noBackupFilesDir/aegis-secrets/, one wrapped secret per database")]
         appdb[("app.db<br/>Room on SQLCipher: planned")]
-        shielddb[("shield.db<br/>BlockCounter aggregates, kept 7 days: planned")]
+        shielddb[("shield.db<br/>BlockCounter aggregates, kept 7 days, and AiEgressPolicy: planned")]
         intel[("Intel bundle files<br/>intel/current, intel/staging, intel/previous: planned")]
     end
 
@@ -152,7 +152,7 @@ flowchart LR
     subgraph main["main process"]
         ui["feature:* UI<br/>Compose and ViewModels"]
         so["ScanOrchestrator<br/>turns triggers into scan jobs, deduplicates and caches by (path, size, lastUpdateTime)"]
-        pipe["DetectorPipeline<br/>detectors in order of cost: IOC, metadata heuristics, AI guard, static features, ML"]
+        pipe["DetectorPipeline<br/>detectors in order of cost: IOC, metadata heuristics and AI impersonation, static features, AI SDK fingerprints, ML"]
         guard["AI Guard detectors"]
         agg["VerdictAggregator<br/>precedence rules: ML alone never produces Malicious"]
         aud["AuditService<br/>device posture and privacy checks"]
@@ -290,7 +290,7 @@ flowchart TB
         n_client["intel:client<br/>bundle download, verification, rollback protection, atomic swap"]
     end
     subgraph g_core["core: built in Phase 0"]
-        n_common["core:common<br/>pure: result types, dispatchers, clock, PII-safe logging facade"]
+        n_common["core:common<br/>pure: result types, dispatchers, PII-safe logging facade"]
         n_model["core:model<br/>pure: domain models"]
         n_data["core:data<br/>encrypted Room databases, DataStore, repositories"]
         n_security["core:security<br/>Keystore, Tink wrappers, signature verification, integrity self-check"]
@@ -336,7 +336,7 @@ of module it is.
 | Module | Path | Status | Kind | Holds |
 | :- | :- | :- | :- | :- |
 | `app` | `app` | Built (Phase 0) | Android application (`aegis.android.application`), an Android adapter | Application, nav graph, DI root, manifest merge point |
-| `core:common` | `core/common` | Built (Phase 0) | Pure Kotlin/JVM (`aegis.jvm.engine`) | Result types, dispatchers, clock, PII-safe logging facade |
+| `core:common` | `core/common` | Built (Phase 0) | Pure Kotlin/JVM (`aegis.jvm.engine`) | Result types, dispatchers, PII-safe logging facade |
 | `core:model` | `core/model` | Built (Phase 0) | Pure Kotlin/JVM (`aegis.jvm.engine`) | Domain models: `AppRecord`, `Finding`, `Verdict`, `Severity`, `IntelVersion`… |
 | `core:data` | `core/data` | Built (Phase 0) | Android library | Room databases (encrypted), DataStore, repositories |
 | `core:security` | `core/security` | Built (Phase 0) | Android library | Keystore, Tink wrappers, signature verification, integrity self-check |

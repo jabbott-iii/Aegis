@@ -59,7 +59,7 @@ Builder()
 | Attribute | `getConnectionOwnerUid(IPPROTO_UDP, src, dst)` (API 29+, available to the active VPN app). The result is cached for each 5-tuple for 30 s. The cost is measured in S1. |
 | Match | Normalize the name (lowercase, trailing dot, IDNA/punycode form), then walk the parent labels (`a.b.example.com` → `b.example.com` → `example.com`) against category sets. Each set is a sorted array of 64-bit hashes searched by binary search, which takes about 8 MB per million domains. Then apply the per-app AI egress policy (`ai-crawler-shield.md`, "AI service egress control (DNS)"). |
 | Block | Answer NXDOMAIN with a 60 s negative TTL (SOA in the authority section). Increment `BlockCounter`. Queue a notification. |
-| Forward | Send through the configured upstream: DoH (OkHttp, HTTP/2) or DoT on a protected socket, falling back to the underlying network's resolvers. Answers are relayed unchanged. |
+| Forward | Send through the configured upstream: DoH (OkHttp, HTTP/2) or DoT on a protected socket. If it is unreachable, fall back to the underlying network's resolvers and show a visible alert (fail-open, FR-NET-09). The network resolver is the upstream only when the user selects it (FR-NET-10). Answers are relayed unchanged. |
 | TCP fallback | If an upstream answer is larger than the client's advertised UDP size, return it truncated (TC=1). The client then retries over TCP to the virtual resolver, so the engine includes a minimal TCP responder for port 53 on the virtual address only. Scope this in S1. |
 | Fail-open | If the engine throws or the bundle can't load, forward without filtering, show a persistent "Shield degraded" notification, and record a metric. If the upstream is unreachable, return SERVFAIL. |
 
@@ -139,8 +139,8 @@ The Shield must not manipulate ad or monetization traffic. See
 
 The policy also requires apps to "encrypt the data from the device to the
 VPN tunnel endpoint". Aegis's tunnel ends on the device, and forwarded DNS
-uses an encrypted upstream (FR-NET-10). State both facts in the
-declaration (risk R2 in
+uses an encrypted upstream by default (FR-NET-10). State both facts in the
+declaration, along with the two cases that use the network resolver (risk R2 in
 `docs/00-overview.md`, "Top risks and mitigations").
 
 ## Acceptance criteria (selected)

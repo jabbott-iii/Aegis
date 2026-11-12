@@ -16,7 +16,7 @@ static-feature and ML stages.
 | Component | Provides |
 | :- | :- |
 | `ScanOrchestrator` | Turns triggers (package change, schedule, user action, new file) into scan jobs. Deduplicates and caches by `(path, size, lastUpdateTime)` |
-| `DetectorPipeline` | Runs the detectors in order of cost: IOC → metadata heuristics → AI guard → static features → ML. A decisive result stops it early |
+| `DetectorPipeline` | Runs the detectors in order of cost: IOC → metadata heuristics and AI impersonation → static features → AI SDK fingerprints → ML. A decisive result stops it early |
 | `VerdictAggregator` | Applies the precedence rules that combine detector signals into one verdict, so that ML on its own can never produce *Malicious* |
 | `Detector` (extension point) | `Detector { suspend fun evaluate(target: ScanTarget, ctx: DetectionContext): List<Signal> }`, which lets the AI guard and future detectors plug in without changing the orchestrator (`docs/01-architecture.md`, "Extensibility points") |
 
@@ -34,8 +34,9 @@ app is in `docs/01-architecture.md` ("New app installed").
 | Collect metadata | Main process | `docs/features/malware-detection.md`, "Metadata collection (main process)" |
 | IOC match | `engine:signatures` | `engine-detection.md` |
 | Metadata heuristics | `engine:heuristics` | `engine-detection.md` |
-| AI guard checks (impersonation, AI SDK) | `ai:guard` | `ai-guard.md` |
+| AI impersonation | `ai:guard` | `ai-guard.md` |
 | Static features | `engine:apk`, in `:parser` | `engine-apk.md` |
+| AI SDK fingerprints | `ai:guard` | `ai-guard.md` |
 | ML classifier | `engine:ml` | `engine-detection.md` |
 | Aggregate | `VerdictAggregator` | "Verdict aggregation" below |
 

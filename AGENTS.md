@@ -4,9 +4,8 @@
 and the foundation modules (`app`, `core:common`, `core:data`, `core:model`,
 `core:security`, `core:ui`, `testing:common`) exist, including encrypted
 Room and the settings DataStore. The app is a shell with no protection yet.
-CI on GitHub hasn't passed yet. The dependency-verification failure is
-fixed locally but not yet confirmed on GitHub (`README.md`, "Status"). Still
-to do in Phase 0: a clean CI run on `main`, spikes S1–S7, and accepting or
+CI and CodeQL pass on GitHub for `main` (2026-11-08; `README.md`,
+"Status"). Still to do in Phase 0: spikes S1–S7, and accepting or
 rejecting the ADRs (all seven are *Proposed*; only the user accepts one).
 `docs/roadmap.md` ticks each task once it is done and verified. The next
 task is the first unticked one whose dependencies are all ticked. This
@@ -156,12 +155,12 @@ phase starts (Claude Code: `/new-module`).
 | :- | :- | :- | :- |
 | `app` | `:app` | Application, nav graph, DI root, manifest merge point, the logcat sink of the logging facade | Built in Phase 0: an app shell with no protection and no navigation graph yet |
 | `build-logic/convention` | `:build-logic:convention` (included build) | Convention plugins, `checkModuleGraph`, `checkSourceRules` | Built in Phase 0 |
-| `core/common` | `:core:common` | Result types (`ParseResult`), dispatchers, clock, PII-safe logging facade. Pure JVM | Built in Phase 0; there is no clock type, so code injects `java.time.Clock` |
+| `core/common` | `:core:common` | Result types (`ParseResult`), dispatchers, PII-safe logging facade. Pure JVM | Built in Phase 0. Code injects `java.time.Clock`; `core:common` has no clock type |
 | `core/model` | `:core:model` | Domain models: `AppRecord`, `Finding`, `Verdict`, `Severity`, `IntelVersion`, … Pure JVM | Built in Phase 0; only `Verdict` exists so far |
 | `core/data` | `:core:data` | Encrypted Room databases, DataStore, repositories | Built in Phase 0: the SQLCipher and Room factory and the settings DataStore. `app.db`'s entities arrive with Phase 1. |
 | `core/security` | `:core:security` | Keystore, Tink wrappers, signature verification, integrity self-check | Built in Phase 0: Keystore-wrapped per-database secrets. Signature verification and the integrity self-check aren't built yet. |
 | `core/ui` | `:core:ui` | Design system: theme, status components, icons, previews | Built in Phase 0 |
-| `engine/apk` | `:engine:apk` | APK, ZIP, binary XML, and DEX parsing (runs in `:parser`). Pure JVM | Not built: Phase 6 (P6.1), after spike S4 |
+| `engine/apk` | `:engine:apk` | APK, ZIP, binary XML, and DEX parsing (runs in `:parser`). Pure JVM | Not built: the ZIP layer in Phase 1 (P1.14), the rest in Phase 6 (P6.1), after spike S4 |
 | `engine/signatures` | `:engine:signatures` | Hash, package and certificate, and certificate IOC matching. Pure JVM | Not built: Phase 1 |
 | `engine/heuristics` | `:engine:heuristics` | Declarative rules engine; the rules ship in the intel bundle. Pure JVM | Not built: Phase 1 (metadata heuristics v1) and Phase 6 (the rules engine) |
 | `engine/ml` | `:engine:ml` | LiteRT model wrapper and feature vectors | Not built: Phase 6, after spike S5 |

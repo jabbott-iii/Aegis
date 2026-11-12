@@ -23,14 +23,14 @@ and agent networks. It covers five areas:
 4. **AI threat defense:** flags fake AI-assistant apps, audits which apps
    have AI capabilities alongside screen or notification access, and alerts
    when an app gains screen-reading access. It also detects scam messages,
-   scans for prompt injection and hidden text, checks media provenance
-   (C2PA), and offers voice-clone scam safeguards.
-5. **AI Crawler Shield (a toggle, off by default):** blocks traffic to and
-   from the published network ranges of AI crawlers, AI search indexers and
-   user-triggered AI fetchers. It can also control which apps may send data
-   to AI services, and it explains how exposed the device actually is.
-   `docs/features/ai-crawler-shield.md` says exactly what it can and cannot
-   do.
+   scans for prompt injection and hidden text, and offers voice-clone scam
+   safeguards. A media provenance check (C2PA) is planned for after 1.0.
+5. **AI Crawler Shield (a toggle, off by default):** blocks connections from
+   this device to the published network ranges of AI crawlers, AI search
+   indexers and user-triggered AI fetchers. It can also control which apps may
+   send data to AI services, and it explains how exposed the device actually
+   is. `docs/features/ai-crawler-shield.md` says exactly what it can and
+   cannot do.
 
 Aegis is a non-root, sandboxed app. It cannot hook the file system or other
 processes, intercept installs before they happen, read call audio, or
@@ -87,14 +87,14 @@ lists most of them as requirements.
 - Cloud upload of samples.
 
 Root-only features, anti-theft, remote wipe and app lock, a remote VPN,
-call recording, other platforms, and a user-data backend are revisited
-after launch. SMS permissions, cloud upload of samples, and call-audio
+other platforms, and a user-data backend are revisited after launch. SMS
+permissions, cloud upload of samples, and call recording and call-audio
 analysis are out of scope (`docs/requirements.md`). An AccessibilityService
 comes back only with a specific, high-value use case and a review of the
 Play policy (ADR-0004), through a new or revised ADR that the owner
-approves (`AGENTS.md` rule 2). The draft plan of 2026-11-01 also listed
-TLS interception for revisiting after launch, but it is a non-negotiable
-(`AGENTS.md` rule 1, ADR-0002). The owner decides which holds.
+approves (`AGENTS.md` rule 2). TLS interception is never revisited: it is a
+non-negotiable (`AGENTS.md` rule 1, ADR-0002), and only a new ADR that the
+owner approves could change that (decided by the owner on 2026-11-11).
 
 ## Performance budgets
 
@@ -167,7 +167,7 @@ Other docs cite these risks by ID (R1–R12).
 | ID | Risk | Likelihood | Impact | Mitigation |
 | :- | :- | :- | :- | :- |
 | R1 | Play rejects the VpnService, `QUERY_ALL_PACKAGES`, or All files access declarations | Med | High | Stay within the listed permitted uses (antivirus or device security). Provide separate prominent disclosures and demo videos. Ship working fallbacks so that a denied permission degrades the feature instead of breaking the app. |
-| R2 | Play's VpnService policy requires encrypting data "to the VPN tunnel endpoint", and a reviewer may apply this to a local VPN | Med | Med | Aegis forwards DNS over an encrypted upstream (DoH/DoT). Document in the declaration that the tunnel terminates on the device. |
+| R2 | Play's VpnService policy requires encrypting data "to the VPN tunnel endpoint", and a reviewer may apply this to a local VPN | Med | Med | Aegis forwards DNS over an encrypted upstream (DoH/DoT) by default; the network resolver is used only when the user selects it or as a visible fail-open fallback (FR-NET-10). Document in the declaration that the tunnel terminates on the device. |
 | R3 | False positives damage user trust | Med | High | IOC and strong heuristics are required for a *Malicious* verdict. ML on its own can yield at most *Suspicious*. Gate releases on the FP corpus, and make it easy for users to report FPs. |
 | R4 | Only one VPN can run at a time, so users with a commercial VPN lose the Shield | High | Med | Detect the conflict and explain it. Scanning and the AI features work without the VPN. |
 | R5 | OEM battery managers kill services | High | Med | Rely on the system-bound VPN service and WorkManager. Give per-OEM guidance. Do not request `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (Play restricts it). |
@@ -186,10 +186,11 @@ Other docs cite them by number (`docs/00-overview.md`, "Open decisions"
 #9). #5 was decided on 2026-11-01; the rest are open.
 
 1. **AI Crawler Shield scope.** The spec reads "block AI crawlers from
-   reaching the device" as three things: (a) block traffic to and from
-   published AI crawler and agent ranges, (b) optionally control app data
-   flows to AI services, and (c) an exposure check. Confirm this reading or
-   adjust it (`docs/features/ai-crawler-shield.md`, "Problem framing").
+   reaching the device" as three things: (a) block connections from the device
+   to published AI crawler and agent ranges (and inbound traffic only if spike
+   S3 passes), (b) optionally control app data flows to AI services, and (c)
+   an exposure check. Confirm this reading or adjust it
+   (`docs/features/ai-crawler-shield.md`, "Problem framing").
 2. **Commercial or non-commercial.** This determines whether Google Safe
    Browsing (non-commercial only) or Web Risk is usable, and whether
    abuse.ch data requires a paid plan.
@@ -204,9 +205,12 @@ Other docs cite them by number (`docs/00-overview.md`, "Open decisions"
    per-app VPN attribution (`getConnectionOwnerUid`). Moving to 31 removes
    Wi-Fi security-type and other compatibility branches but drops Android
    10 and 11 devices.
-6. **Default DNS upstream.** The options are the network resolver, a
-   security-focused DoH resolver (for example, Quad9), or a user choice at
-   onboarding. Whichever is chosen must be disclosed.
+6. **Default DNS upstream.** The options are a security-focused DoH
+   resolver (for example, Quad9) or a user choice of encrypted upstream at
+   onboarding. Whichever is chosen must be disclosed. The network resolver
+   is never the default: the owner decided on 2026-11-11 that it is used
+   only when the user selects it, or as the fail-open fallback with a
+   visible alert (FR-NET-10, ADR-0003).
 7. **Project license.** This affects contributions and how third-party data
    is redistributed. No license is chosen yet, and there is no `LICENSE`
    file.

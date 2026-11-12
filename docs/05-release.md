@@ -183,7 +183,7 @@ The milestones use the tracks like this (`docs/roadmap.md`):
 
 | Milestone | Play track | Exit criteria |
 | :- | :- | :- |
-| M0 Foundations ready | None | A clean CI run on `main`, an empty app with the design system, spike write-ups merged, and the ADRs updated to *Accepted* or *Rejected*. Not met yet: CI hasn't passed on GitHub (`docs/02-dependency-policy.md`, "Dependency verification"), and spikes S1–S7 haven't started |
+| M0 Foundations ready | None | A clean CI run on `main`, an empty app with the design system, spike write-ups merged, and the ADRs updated to *Accepted* or *Rejected*. Not met yet: spikes S1–S7 haven't started, and the ADRs are still *Proposed*. The clean CI run on `main` happened on 2026-11-08 (`docs/roadmap.md`, P0.3) |
 | M1 Scanner alpha | Internal testing | The scanner detects the AMTSO Android test artifacts and fixture apps, the intel update works end to end on a test channel, and internal testing runs on the Play *internal testing* track |
 | M2 Shield beta | Closed testing | Battery drain attributable to the Shield is ≤ 2% per day on the device matrix |
 | M3 AI defense beta | Not set | No track or exit criteria are set for M3 yet |

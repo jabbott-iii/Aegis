@@ -4,12 +4,12 @@ How we know Aegis works, and keeps working: the test layers, the build
 checks every change must pass, how malware samples are handled, the
 detection-quality gates, the devices we test on, and CI.
 
-Status: the build checks, the JVM unit tests and the instrumented tests
-exist. On 2026-11-01 the full local gate set passed, and instrumented tests
-passed on an API 37 emulator; they weren't run on API 29 locally. CI on
-GitHub does not pass yet (see "CI (GitHub Actions)"). Fuzzing, Robolectric,
-pipeline, benchmark and detection-quality runs start with the code they
-test; each row below says when.
+Status: the build checks, the JVM unit tests and the instrumented tests exist.
+On 2026-11-01 the full local gate set passed, and instrumented tests passed on
+an API 37 emulator; they weren't run on API 29 locally. CI on GitHub passes,
+including API 29 and API 37 (see "CI (GitHub Actions)"). Fuzzing, Robolectric,
+pipeline, benchmark and detection-quality runs start with the code they test;
+each row below says when.
 
 ## Test layers
 
@@ -18,7 +18,7 @@ test; each row below says when.
 | Unit (JVM) | JUnit, MockK, Turbine, kotlinx-coroutines-test | Engine modules (`engine:*`, `shield:dns`, `ai:guard`, `intel:client` logic), ViewModels | Every PR | In use in the Phase 0 modules; passed locally on 2026-11-01 |
 | Robolectric | Robolectric | Android-adapter code paths that don't need real system services | Every PR | Planned: joins with the first Android adapter that needs it |
 | Fuzz | Jazzer (JVM fuzzing) | DNS parser, binary-XML parser, DEX parser, ZIP walker, bundle manifest parser, QR payload parser, hidden-text scanner | Short run every PR; long run nightly | Planned: Jazzer is wired into `aegis.jvm.engine` with the first parser (Phase 1) |
-| Instrumented | AndroidX Test, Compose UI test, UI Automator | VpnService, PackageManager flows, notification listener, permission flows, uninstall prompts | Every PR on an emulator; device matrix nightly or per release | In use in the Phase 0 modules. Passed locally on an API 37 emulator on 2026-11-01, not run on API 29 locally. CI is configured to run API 29 and 37 (`ci.yml`), but no CI run passes yet (see "CI (GitHub Actions)") |
+| Instrumented | AndroidX Test, Compose UI test, UI Automator | VpnService, PackageManager flows, notification listener, permission flows, uninstall prompts | Every PR on an emulator; device matrix nightly or per release | In use in the Phase 0 modules. Passed locally on an API 37 emulator on 2026-11-01, not run on API 29 locally. CI runs API 29 and 37 (`ci.yml`), and both passed on 2026-11-08 (see "CI (GitHub Actions)") |
 | Macrobenchmark | Jetpack Macrobenchmark, baseline profiles | Cold start, scan throughput, dashboard jank | Per release | Not started; the baseline profile is planned for Phase 7 |
 | Battery and network | Battery Historian, `dumpsys batterystats`, packet captures on the test host | Shield cost, wake locks | Per milestone | Not started (the Shield is Phase 3) |
 | Pipeline | JUnit on `tools/intel-pipeline` | Source adapters (golden files), validators, signing, and churn gates | Every PR | Planned: starts with the pipeline in Phase 2 |
@@ -223,17 +223,16 @@ these tests must show.
 
 ## CI (GitHub Actions)
 
-**Status: not yet green on GitHub.** Every CI and CodeQL run so far failed
-dependency verification, because the metadata was written from a warm
-Gradle cache. The fix, metadata regenerated from an empty Gradle home,
-passes a local simulation of every job, but GitHub hasn't confirmed it
-(`docs/02-dependency-policy.md`, "Dependency verification"). Until it does,
-M0's "clean CI run on `main`" isn't met (`docs/roadmap.md`, "Phase 0 —
-Foundations and technical spikes").
+**Status: green on GitHub.** CI on `main` passed on 2026-11-08, all four
+jobs, and CodeQL passes. The first runs failed dependency verification,
+because the metadata was written from a warm Gradle cache; it was
+regenerated from an empty Gradle home (`docs/02-dependency-policy.md`,
+"Dependency verification"). That meets M0's "clean CI run on `main`"
+(`docs/roadmap.md`, P0.3).
 
-These gates run on every PR. Once the workflows have run on GitHub, the
-owner makes them required checks on `main` in branch protection. Items 4
-and 6 start once their first code lands.
+These gates run on every PR. The owner makes them required checks on
+`main` in branch protection; that isn't on yet (checked 2026-11-11). Items
+4 and 6 start once their first code lands.
 
 1. `./gradlew assembleDebug assembleRelease`. The release build uses a
    throwaway CI key and is never published.

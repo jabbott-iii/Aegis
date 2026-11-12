@@ -145,8 +145,7 @@ here.
   protection, so its status must read "Off", never a protected state.
 - Instrumented test names can't contain spaces: DEX allows them only from
   API 30, and minSdk is 29.
-- CI is configured to run the instrumented smoke tests on API 29 and API 37
-  emulators (`docs/04-quality.md`, "CI (GitHub Actions)"). They haven't
-  completed on GitHub yet, because every CI run so far failed dependency
-  verification (`docs/roadmap.md`, P0.3). Locally they passed on API 37
+- CI runs the instrumented smoke tests on API 29 and API 37 emulators
+  (`docs/04-quality.md`, "CI (GitHub Actions)"). Both passed on GitHub on
+  2026-11-08 (`docs/roadmap.md`, P0.3). Locally they have run on API 37
   only.

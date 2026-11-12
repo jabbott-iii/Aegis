@@ -62,7 +62,8 @@ sequenceDiagram
 An app's DNS query goes to the virtual resolver on the TUN. The DNS engine
 finds the app that sent it, matches the name against the category sets and
 the app's AI egress policy, and either answers NXDOMAIN or forwards the
-query to the encrypted upstream that the user chose.
+query to the encrypted upstream (or, only when the user selected it or
+as the fail-open fallback, the network's resolver).
 
 ```mermaid
 sequenceDiagram
@@ -100,17 +101,19 @@ sequenceDiagram
     end
 ```
 
-- **The upstream is the user's choice,** over DoH or DoT. The forwarded
+- **The upstream is encrypted by default,** over DoH or DoT. The network
+  resolver is used only when the user selects it, or as the fail-open
+  fallback with a visible alert (FR-NET-10). The forwarded
   queries are ones the apps would have sent anyway, and they are one of the
   two kinds of connection that leave the device (`docs/privacy.md`, "What
   leaves the device").
 - **OkHttp** is allowed in `shield:dns` for the DoH upstream, and in no
   other module but `intel:client` (`docs/01-architecture.md`, "Dependency
   rules").
-- **The per-app AI egress policy** is an `AiEgressPolicy` row in `app.db`:
-  package name, certificate digest, and a mode of allow, block or ask. The
-  design doesn't yet say how `:shield` reads it, so the diagram draws only
-  the match.
+- **The per-app AI egress policy** is an `AiEgressPolicy` row in
+  `shield.db`: package name, certificate digest, and a mode of allow, block
+  or ask. `:shield` owns it, and the UI changes it through a non-exported
+  bound service in `:shield` (`docs/01-architecture.md`, "Data model").
 - **Blocklist categories** are declared in the bundle manifest, and the UI
   renders whatever categories the installed engine version supports.
 

@@ -20,14 +20,14 @@ threats. It will cover five areas:
 - **AI threat defense:** flags fake AI-assistant apps, audits which apps
   have AI capabilities alongside screen or notification access, and alerts
   when an app gains screen-reading access. It also detects scam messages,
-  scans for prompt injection and hidden text, checks media provenance
-  (C2PA), and offers voice-clone scam safeguards.
-- **AI Crawler Shield** (a toggle, off by default): blocks traffic to and
-  from the published network ranges of AI crawlers, AI search indexers, and
-  user-triggered AI fetchers. It can also control which apps may send data
-  to AI services, and it explains how exposed the device actually is. The
-  [feature spec](docs/features/ai-crawler-shield.md) says exactly what it can
-  and cannot do.
+  scans for prompt injection and hidden text, and offers voice-clone scam
+  safeguards. A media provenance check (C2PA) is planned for after 1.0.
+- **AI Crawler Shield** (a toggle, off by default): blocks connections from
+  this device to the published network ranges of AI crawlers, AI search
+  indexers, and user-triggered AI fetchers. It can also control which apps may
+  send data to AI services, and it explains how exposed the device actually
+  is. The [feature spec](docs/features/ai-crawler-shield.md) says exactly what
+  it can and cannot do.
 
 Five principles shape the design:
 
@@ -72,14 +72,12 @@ an app shell exist. The shell offers no protection yet.
 - **Local gates:** on 2026-11-01 the full local gate set passed: the debug
   and release builds, unit tests, Kover, lint, detekt, ktlint, licensee,
   the build-logic tests, and the hook self-tests. Instrumented tests passed
-  on an API 37 emulator. They weren't run on API 29 locally.
-- **CI on GitHub hasn't passed yet.** Every run so far failed dependency
-  verification, because the metadata was written from a warm Gradle cache.
-  It has been regenerated from an empty cache. A local simulation of CI,
-  from an empty Gradle home under strict verification, passes. GitHub
-  hasn't confirmed it yet (`docs/02-dependency-policy.md`, "Dependency
-  verification"), so Phase 0's exit criterion of a clean CI run on `main`
-  isn't met yet.
+  on an API 37 emulator. They weren't run on API 29 locally; CI covers it.
+- **CI on GitHub passes.** The first runs failed dependency verification,
+  because the metadata was written from a warm Gradle cache. After it was
+  regenerated from an empty cache, CI on `main` passed on 2026-11-08,
+  including the instrumented smoke tests on API 29 and API 37, and CodeQL
+  passes too (`docs/02-dependency-policy.md`, "Dependency verification").
 - **Not started:** the technical spikes S1–S7 and everything from Phase 1
   on.
 - **Decisions:** all seven ADRs are *Proposed*. Each design decision here is

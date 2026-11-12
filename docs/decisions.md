@@ -9,7 +9,10 @@ a new ADR and set the old one's status to `Superseded by ADR-NNNN`.
 A status is one of `Proposed`, `Accepted`, `Superseded by ADR-NNNN`, or
 `Rejected`. An ADR is `Accepted` only when the owner made or approved the
 decision. Every ADR below starts as `Proposed`. The owner marks it
-`Accepted`, revises it, or rejects it after the Phase 0 spikes.
+`Accepted`, revises it, or rejects it after the Phase 0 spikes. A
+`Proposed` ADR that the owner revises is edited in place and keeps its
+number, with a dated note saying what changed (decided by the owner on
+2026-11-11).
 
 ```markdown
 ## ADR-NNNN — <title>
@@ -21,7 +24,6 @@ decision. Every ADR below starts as `Proposed`. The owner marks it
 - **Decision:** <what we will do, stated plainly>
 - **Consequences:** <what becomes easier or harder, risks accepted, follow-up work>
 - **Alternatives considered:** <each option — why it was not chosen>
-- **Revisit when:** <a concrete trigger>
 ```
 
 Status: all seven ADRs are `Proposed`. The owner chose the application ID
@@ -75,7 +77,6 @@ has not accepted that ADR. Keep this index in step with the records below.
   - **Hash-prefix lookups** (k-anonymity, in the style of Safe Browsing): a
     good privacy compromise for a future P2 feature, but it still needs a
     backend.
-- **Revisit when:** Not recorded yet.
 
 ## ADR-0002 — No TLS interception
 
@@ -112,8 +113,6 @@ has not accepted that ADR. Keep this index in step with the records below.
     stack and a full tunnel, with a large battery cost. Encrypted Client
     Hello removes the signal anyway. Revisit only if DoH bypass becomes the
     dominant gap.
-- **Revisit when:** DoH bypass becomes the dominant gap. This reopens only
-  the SNI-inspection alternative.
 
 ## ADR-0003 — Local VPN with split routing for network protection
 
@@ -141,7 +140,11 @@ has not accepted that ADR. Keep this index in step with the records below.
       synthesized TCP RST or ICMP unreachable, and dropped.
   - All other traffic bypasses the VPN.
   - Per-app bypass uses `addDisallowedApplication`.
-  - Forwarded DNS goes upstream over DoH or DoT on protected sockets.
+  - Forwarded DNS goes upstream over DoH or DoT on protected sockets by
+    default. The network's own resolver is used only when the user selects
+    it, or as the fail-open fallback when the encrypted upstream is
+    unreachable, and then with a visible alert (FR-NET-09, FR-NET-10). The
+    owner added this exception on 2026-11-11, while the ADR was Proposed.
 - **Consequences:**
   - **Easier:** near-zero overhead for regular traffic, a small and
     auditable packet-handling surface (DNS parser plus RST and ICMP
@@ -167,11 +170,6 @@ has not accepted that ADR. Keep this index in step with the records below.
     attribution, and can't block IP prefixes.
   - **A remote VPN server:** contradicts ADR-0001 and introduces a trusted
     third party.
-- **Revisit when:**
-  - Spikes S1, S2, and S3 report. The status says this decision is to be
-    validated with them.
-  - Per-app IP firewalling becomes a requirement. That reopens the full
-    tunnel.
 
 ## ADR-0004 — Do not use AccessibilityService
 
@@ -206,8 +204,6 @@ has not accepted that ADR. Keep this index in step with the records below.
 - **Alternatives considered:** an opt-in accessibility mode. Rejected for
   1.0 for the reasons above. Revisit only with a specific, high-value use
   case and a review of the Play policy.
-- **Revisit when:** a specific, high-value use case for accessibility comes
-  up, together with a review of the Play policy.
 
 ## ADR-0005 — LLMs excluded from the verdict path
 
@@ -247,7 +243,6 @@ has not accepted that ADR. Keep this index in step with the records below.
     in 1.0.
   - **Cloud LLM classification:** rejected. It is also a privacy issue
     under ADR-0001.
-- **Revisit when:** Not recorded yet.
 
 ## ADR-0006 — Signed, versioned threat-intel bundles with delegated signing
 
@@ -313,8 +308,6 @@ has not accepted that ADR. Keep this index in step with the records below.
   - **Full TUF or Sigstore:** a stronger, standard model, but heavier than
     a single-publisher bundle needs today. Revisit if Aegis ever adds more
     publishers or channels.
-- **Revisit when:** Aegis adds more publishers or channels. That reopens
-  full TUF or Sigstore.
 
 ## ADR-0007 — Platform and build baseline
 
@@ -415,7 +408,3 @@ has not accepted that ADR. Keep this index in step with the records below.
     reviews.
   - **`org.jetbrains.kotlin.android` with `android.builtInKotlin=false`:**
     rejected. AGP 9 deprecates that path.
-- **Revisit when:**
-  - detekt 2.x is stable: move to it, then re-check the JDK 21 daemon
-    constraint.
-  - Each year's Play target API deadline: the targetSdk needs a follow-up.

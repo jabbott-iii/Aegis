@@ -9,8 +9,9 @@ is reviewed by hand. It's an Android library (`aegis.android.library`,
 `aegis.hilt`) that depends on `core:common` and Tink for Android. Phase 0
 built the secret store: a random secret per database, wrapped by one
 Android Keystore AES-256-GCM key. Intel bundle signature verification
-arrives with the intel client in Phase 2 (ADR-0006). The integrity
-self-check isn't scheduled in any phase yet.
+arrives with the intel client in Phase 2 (ADR-0006), and so does the
+integrity self-check (`docs/roadmap.md`, P2.8), before the first Play
+upload at M1.
 
 ## Contents
 
@@ -196,7 +197,10 @@ A startup check verifies Aegis's signing certificate against the expected
 digest (`docs/01-architecture.md`, "Security architecture of Aegis
 itself"). `docs/threat-model.md` ("B3. Threats and mitigations") pairs it
 with a warning screen against a repackaged Aegis APK, verified by an
-instrumented test with a re-signed build.
+instrumented test with a re-signed build. The expected digests are build
+configuration: the Play App Signing certificate for release builds, and
+the debug certificate for debug builds. Phase 2 builds it
+(`docs/roadmap.md`, P2.8).
 
 ## Other rules
 
@@ -252,12 +256,11 @@ instrumented test with a re-signed build.
     logs `STRONGBOX_KEY_FAILED` on a device without StrongBox;
   - the store keeps the same secret across instances;
   - the store reports a lost key as `KEY_LOST` and keeps the file.
-- The instrumented tests passed on an API 37 emulator on 2026-11-01 and
-  haven't been run on API 29 locally. Android 10 (API 29) and 11 are where
+- The instrumented tests passed on an API 37 emulator on 2026-11-01, and in CI
+  on API 29 and API 37 on 2026-11-08. Android 10 (API 29) and 11 are where
   `hasKey` can't tell a failing Keystore from a missing key.
 
 ## Open questions
 
 - **An unreadable database after `KEY_LOST`** is open decision #9
   (`core-data.md`, "Open questions").
-- **The integrity self-check** has no phase yet.
