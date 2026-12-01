@@ -34,9 +34,9 @@ and Aegis removes nothing without your confirmation. The look comes from
 ## Status
 
 **M0 (the plan) is in progress.** The plan, decisions, and design documents are written (M0.1).
-Drafts of the license and privacy policy wait for the owner's review (M0.2). No app code exists
-yet: M1.1 creates the Flutter project. The earlier Kotlin app was removed for
-this new start on 2026-12-01; its history is before commit `6dc14ac`.
+The owner approved the drafts of the license and privacy policy (M0.2). No app code exists yet:
+M1.1 creates the Flutter project. The earlier Kotlin app was removed for this new start on
+2026-12-01; its history is before commit `6dc14ac`.
 [`docs/roadmap.md`](docs/roadmap.md) lists every milestone and task.
 
 | Milestone | What works at its end |

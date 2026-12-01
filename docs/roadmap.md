@@ -50,7 +50,7 @@ reference phones, and the two spikes whose answers the build depends on.
     `README.md`, and `CONTRIBUTING.md` (expect `Roadmap and decision records OK`);
     `grep -n '^- \*\*.*\[FILL IN' .claude/rules/*.md` (expect no output)
 
-- [ ] **M0.2 — legal: draft the license and privacy policy from Denarii Dolor's**
+- [x] **M0.2 — legal: draft the license and privacy policy from Denarii Dolor's**
   - Note: 2026-12-01: the owner accepted ADR-0013, ADR-0016, ADR-0018, and ADR-0019, which the
     privacy policy describes. Drafting found three more changes the owner chose: ADR-0025 rewrites
     the license's "Your data" section and adds Apple's minimum terms for App Store copies, and
@@ -62,8 +62,8 @@ reference phones, and the two spikes whose answers the build depends on.
     effective October 4, 2026.
   - Note: 2026-12-01: the policy keeps Denarii Dolor's style: one paragraph per line, so a diff
     against it stays readable, and no comma before the "and" or "or" of a short list.
-  - ⏳ needs the owner: review each change in `LICENSE` and `PRIVACY.md` from Denarii Dolor's
-    texts, and record the review in a dated `Note:` here.
+  - Note: 2026-12-01: the owner reviewed every change in `LICENSE` and `PRIVACY.md` from Denarii
+    Dolor's texts and approved both drafts as written.
   - Depends: M0.1
   - Do:
     - Copy Denarii Dolor's `LICENSE` (version 1.0) to `LICENSE`, and change only what ADR-0008

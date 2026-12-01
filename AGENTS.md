@@ -8,9 +8,9 @@ makes every verdict on the phone. On iOS it makes no malware-scanning claim (ADR
 
 ## Status
 
-M0 is in progress: the plan is written (M0.1), drafts of the license and privacy policy wait for
-the owner's review (M0.2), and no app code exists yet. The next tasks are M0.2's review, M0.3 to
-M0.5, then M1.1, which creates the Flutter project. `docs/roadmap.md` has every task and
+M0 is in progress: the plan is written (M0.1), the license and privacy policy are drafted and
+approved (M0.2), and no app code exists yet. The next tasks are M0.3 to M0.5, then M1.1, which
+creates the Flutter project. `docs/roadmap.md` has every task and
 its state.
 
 ## Read before working
