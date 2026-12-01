@@ -2,11 +2,11 @@
 
 Aegis is built one roadmap task at a time. It's a security app, so a bug in it becomes a weakness
 on every phone that runs it: every change comes with the tests that prove it, and claims only what
-was actually run.
+was run.
 
-The project is at the start of M0: the plan is written, and no app code exists yet
-([`README.md`](README.md), "Status"). Aegis is a paid app under a license adapted from Denarii
-Dolor's (ADR-0008), which M0.2 drafts; outside contributions wait until the owner says otherwise.
+[`README.md`](README.md), "Status", says how far the project has come. Aegis is a paid app under
+a license adapted from Denarii Dolor's (ADR-0008), which M0.2 drafts; outside contributions wait
+until the owner says otherwise.
 
 ## Contribution workflow
 

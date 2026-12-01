@@ -96,7 +96,7 @@ weeks, and **XL** is more than six weeks.
 | Area | Size | Why |
 | :- | :- | :- |
 | App shell, theme, and CI on both platforms | M | Two toolchains, macOS CI, the bridge, and a custom theme |
-| Scan engine (`scan`) | L | Walking storage safely, limits, hashing, matching, progress, and cancelling |
+| Scan engine (`scan`) | L | Walking storage safely, limits, hashing, matching, progress, and canceling |
 | APK parsing (`apk`) | L | ZIP, binary XML, signing blocks, and DEX, all from hostile input, all fuzzed |
 | Signatures and updates (`intel`) | M | Format, two-tier signatures, rollback refusal, and the spike on sources |
 | Reports and export (`store`, Reports screen, PDF) | M | Filing by month, the filter, CSV, and two PDF renderers |

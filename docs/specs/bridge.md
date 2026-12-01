@@ -169,7 +169,7 @@ pub enum ErrorCode {
 `flutter_rust_bridge` runs each call on a pool of worker threads, so two calls can run at the same
 time. The state that outlives a call (the store, the installed bundle, and the running scan's
 handle) sits behind a lock in this crate, so calls take turns on it. A scan does its work on the
-threads `aegis-scan` starts (`docs/specs/scan.md`, "Progress and cancelling"), so `start_scan`
+threads `aegis-scan` starts (`docs/specs/scan.md`, "Progress and canceling"), so `start_scan`
 doesn't hold a bridge worker for the scan's length. Which of the bridge's optional features M1.2
 turns on, such as its async runtime, is decided there.
 

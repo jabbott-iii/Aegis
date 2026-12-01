@@ -25,7 +25,7 @@ M1.1 creates the app, M1.4 its theme and shell, and later tasks fill in each scr
 
 ## Why this design
 
-Aegis runs on two platforms that allow very different things. One Flutter app gives them one set
+Aegis runs on two platforms that allow different things. One Flutter app gives them one set
 of screens, and the differences become a short list of places where iOS shows less (ADR-0002).
 The screens decide nothing about threats. They ask Rust through the bridge
 (`docs/specs/bridge.md`, "The API") and the OS through method channels (`docs/specs/android.md`,
@@ -92,7 +92,7 @@ The Scan screen (M2.8, Android only) will:
   light scan every night and the full scan on Mondays, from 01:00 local time).
 - show live progress from the bridge's stream (`docs/specs/bridge.md`, "Progress streams"):
   the area being scanned, the count of files and apps checked, and the findings so far.
-- cancel a running scan. The report is still filed, with the outcome "cancelled".
+- cancel a running scan. The report is still filed, with the outcome "canceled".
 - refuse to start a second scan while one runs, and say why.
 - list each finding with its verdict, what it was found in, and the rule that found it
   (`docs/specs/core.md`, "The report model").
@@ -179,7 +179,7 @@ reports by year and month"), in the shape `docs/specs/core.md` gives ("The repor
 2. **Months** of the chosen year, newest first, each with the same counts.
 3. **Reports** of the chosen month, newest first. Each row shows the report's kind, whether it
    was scheduled or run by hand, its date and time, its count of findings, its outcome
-   (completed, cancelled, or interrupted), and a **Late** marker when it started more than the
+   (completed, canceled, or interrupted), and a **Late** marker when it started more than the
    allowed time after it was due (`docs/specs/core.md`, "The schedule rules").
 
 The filter differs by platform:

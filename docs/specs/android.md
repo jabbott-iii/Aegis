@@ -121,7 +121,7 @@ the app or the screen turns off.
 - **Progress:** progress comes from Rust's progress callbacks (`docs/specs/bridge.md`, "Progress
   streams").
 - **Cancel:** **Cancel**, in the notification or on the Scan screen, sets the scan's cancel flag.
-  The scan stops between files and files its report as cancelled.
+  The scan stops between files and files its report as canceled.
 - **One at a time:** a request to start a scan while one is running gets the error code `busy`.
 - **Starting from the background:** Android limits starting a foreground service from the
   background. The nightly job uses WorkManager's own way to run as a foreground service, and
@@ -143,7 +143,7 @@ Scheduled scans (M3.2) will follow ADR-0003 and ADR-0021:
 3. **Run.** When the job runs, it updates the signature bundle first if the phone is online
    (M3.3). It then scans with whatever bundle is installed, and the report records its due time,
    its start time, and that the schedule started it.
-4. **Enqueue the next.** After every run, cancelled or not, the job enqueues the next one.
+4. **Enqueue the next.** After every run, canceled or not, the job enqueues the next one.
 
 WorkManager keeps the job across reboots on its own. A change of time zone or of the clock would
 leave the delay pointing at the wrong local time, so a broadcast receiver for

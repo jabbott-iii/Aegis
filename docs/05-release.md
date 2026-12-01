@@ -11,7 +11,7 @@ M2.2 and M3.3.
 | :- | :- | :- |
 | Debug | `flutter run`, `flutter build apk --debug`, `flutter build ios --simulator --debug` | Development, `integration_test/`, and CI |
 | Profile | `flutter build apk --profile`, `flutter build ios --profile` | Measuring the budgets on the reference phones (M9.4) |
-| Release | `flutter build appbundle --release`, `flutter build ipa --release` | The stores, signed in CD (M9.1) |
+| Release | `flutter build appbundle --release`, `flutter build ipa --release` | The stores, signed by the release workflow (M9.1) |
 
 Every profile has the same permissions and features, and none logs a user's files, apps, or
 domains (the **Logging** in `.claude/rules/rust.md`).
@@ -97,7 +97,7 @@ Before a build is promoted to production on either store:
 - [ ] The budgets in `docs/00-overview.md`, "Budgets", were measured on the reference phones for
   this release (M9.4).
 - [ ] The security review against OWASP's Mobile Application Security Verification Standard
-  (MASVS) is done, and its findings are fixed or accepted in a decision record (M9.5).
+  (MASVS) is done, and each finding is fixed or accepted by the owner in a dated `Note:` on M9.5.
 - [ ] Google Play's permission declarations match the app: "All files access"
   (`MANAGE_EXTERNAL_STORAGE`), `QUERY_ALL_PACKAGES`, the foreground service type, and the VPN
   service (M9.2; `docs/permissions.md`).

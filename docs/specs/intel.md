@@ -210,7 +210,7 @@ pub fn verify(
   checks that the installed bundle is still the one in use (invariant 3).
 - **Rule switches** (M2.2): a test checks that a switch turns a rule off and can't affect any
   other rule (invariant 7).
-- **Fuzzing** (M2.2): a fuzz target in `rust/fuzz/` feeds random and mutated bundles to the
+- **Fuzzing** (M2.4): a fuzz target in `rust/fuzz/` feeds random and mutated bundles to the
   section parser through a constructor that only test and fuzz builds have, which skips the
   signature checks, and checks invariant 8. cargo-fuzz still needs approval as a tool in the
   register.

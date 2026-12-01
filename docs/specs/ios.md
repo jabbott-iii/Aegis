@@ -181,12 +181,12 @@ decide, never a language model or a score alone).
    them.
 3. At most one device-check request is pending, and its earliest start is the next 01:00 local
    time.
-4. `ShieldTunnel` routes only its DNS address. When it fails, the tunnel is cancelled, and lookups
+4. `ShieldTunnel` routes only its DNS address. When it fails, the tunnel is canceled, and lookups
    work.
 5. `ShieldTunnel` stays within the memory budget in `docs/00-overview.md`.
 6. `MessageFilter` declares no network URL, sends nothing anywhere, and stores no message.
-7. Only the main app writes the App Group container; the extensions only read the blocklist and
-   add to the Shield's log.
+7. Only the main app writes the blocklist in the App Group container. `ShieldTunnel` writes only
+   its blocked-lookup log there, and `MessageFilter` writes nothing.
 
 ## Tests
 
@@ -202,7 +202,7 @@ by manual checks on an iPhone where a task's `Verify` says so.
 | 4 | `RunnerTests` of the tunnel settings the provider builds; a running tunnel that blocks a test domain and fails open is checked on an iPhone | M5.4 |
 | 5 | The extension's memory measured on the reference iPhone | M5.4, M9.4 |
 | 6 | A check of the extension's `Info.plist` in CI, and `RunnerTests` of the query handler with fixture messages; a real SMS from an unknown number is a manual check | M6.5 |
-| 7 | Code review, and a `RunnerTests` test that the extensions open the container read-only | M5.4 |
+| 7 | Code review, and a `RunnerTests` test that both extensions open the blocklist read-only and that `ShieldTunnel` writes only its log | M5.4, M6.5 |
 | Device facts | A `RunnerTests` test on the Simulator, where no passcode is set | M4.3 |
 | PDF | A `RunnerTests` test that renders a fixture document and checks that the file starts with `%PDF-` and has the expected page count | M2.10 |
 | Review, Rate, Share | Manual checks on the reference iPhone, written in the task's `Verify` | M8.2 |

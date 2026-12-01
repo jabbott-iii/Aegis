@@ -26,7 +26,7 @@ that opens the right Settings screen, and the user decides. Thresholds, such as 
 patch may be, come from the signature bundle (`docs/specs/intel.md`), so they can change without an
 app update.
 
-What it trades away: iOS gives apps very few facts, so the iOS audit is much shorter than
+What it trades away: iOS gives apps few facts, so the iOS audit is much shorter than
 Android's.
 
 ## Device facts
@@ -154,4 +154,5 @@ M7.2 adds one rule, Android only, for AI apps that can see what the user sees:
   facts on the Android emulator and the iOS Simulator and pass them through the bridge, checking
   that each field arrives with the type and range the rules expect.
 - **Invariant 1** is a review check: the crate's dependencies are only `aegis-core` and
-  `aegis-intel`, which M4.1's `Verify` confirms with `cargo tree -p aegis-audit -e normal`.
+  `aegis-intel`, which M4.1's `Verify` confirms with
+  `cargo tree -p aegis-audit -e normal --depth 1`.

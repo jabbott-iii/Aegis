@@ -87,7 +87,7 @@ The app has five destinations (`docs/specs/app.md`, "Screens"):
 | `ios/` | Flutter's `Runner` app; Swift in `Runner/`, and the `ShieldTunnel` and `MessageFilter` extensions | M1.1, M5.4, M6.5 |
 | `assets/` | The fonts, if approved, and the seed signature bundle | M1.4, M2.2 |
 | `tool/` | Scripts such as `coverage.sh` and the documents check | M1.3 |
-| `docs/`, `diagrams/` | These documents, and the diagrams that `/draw-diagrams` draws | M0.1 |
+| `docs/`, `diagrams/` | These documents, and the diagrams that `/draw-diagrams` draws | M0.1 for `docs/`; `diagrams/` when `/draw-diagrams` first runs, which no task schedules yet |
 
 ## Main control flow
 
@@ -142,7 +142,7 @@ The app has five destinations (`docs/specs/app.md`, "Screens"):
   asynchronous.
 - **Bridge:** `flutter_rust_bridge` runs each call on its own worker pool (`docs/specs/bridge.md`).
 - **Scan:** `scan` starts its own worker threads, as many as its caller allows, and checks a shared
-  cancel flag between files (`docs/specs/scan.md`, "Progress and cancelling").
+  cancel flag between files (`docs/specs/scan.md`, "Progress and canceling").
 - **Store:** one SQLite connection behind a mutex, so writes take turns (`docs/specs/store.md`).
 - **Android:** the scan service runs on a thread of its own, WorkManager's worker on its own
   thread, and the VPN service's packet loop on another. Kotlin uses no coroutines (`kotlin.md`).

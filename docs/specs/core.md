@@ -25,7 +25,7 @@ make the rules depend on the machine that runs the tests. So the platform code c
 01:00 moment and its weekday, and the rules work on those values only.
 
 What this trades away: callers must compute local calendar facts correctly, and Rust can't check
-that a moment they pass really is 01:00 in the phone's zone.
+that a moment they pass is 01:00 in the phone's zone.
 
 ## Verdicts and findings
 
@@ -247,7 +247,7 @@ The rules:
    when `state.full_owed` is set. Otherwise it is `Light`.
 4. **A missed full scan carries over.** `after_scan` sets `full_owed` when `missed` held a Monday
    slot, and clears it only when a `Full` scan completes with `Outcome::Completed`. A Monday scan
-   that was cancelled or interrupted therefore makes the next night's scan full, and the next,
+   that was canceled or interrupted therefore makes the next night's scan full, and the next,
    until one completes.
 5. **Late.** A scheduled scan is late when it starts more than `LATE_AFTER_MILLIS`, one hour,
    after its slot's `due` time. This is the threshold ADR-0003 points to.

@@ -238,5 +238,5 @@ Matching is linear in the length of the input, so a limit on size is also a limi
 - **Limits** (M6.1, M6.2, M7.3): inputs one byte under and one byte over each limit (invariant 7).
 - **Fuzz targets** in `rust/fuzz/` for links and messages (M6.1, M6.2) and for document text
   (M7.3), once cargo-fuzz is approved as a tool, check invariant 7 against random input.
-- **Dependencies:** M6.1's `Verify` runs `cargo tree -p aegis-content -e normal` and expects only
-  the crates invariant 1 names.
+- **Dependencies:** M6.1's `Verify` runs `cargo tree -p aegis-content -e normal --depth 1` and
+  expects only the crates invariant 1 names.

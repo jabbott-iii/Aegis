@@ -136,7 +136,8 @@ with CI on Linux and macOS.
       repository root.
     - Set the versions and IDs that ADR-0012 gives, and the lints and `.editorconfig` that
       `flutter.md` and `kotlin.md` give.
-    - Write a `.gitignore` that covers every path in **Never commit** in `commits.md`.
+    - Check that the root `.gitignore`, written ahead of this task, covers every path in **Never
+      commit** in `commits.md` and the root patterns of the template.
     - Record in a `Note:` the Kotlin, Android Gradle plugin, and Gradle versions and the Swift
       language mode that the template sets.
   - Accept:
@@ -173,8 +174,9 @@ with CI on Linux and macOS.
   - Decide first: approve the actions and rustup's `llvm-tools` in the register; which Xcode to
     pin.
   - Do:
-    - Replace `.github/workflows/ci.yml` and `codeql.yml`, which still call `./gradlew`, with the
-      jobs that **CI** in `testing.md` lists, each action pinned to a commit.
+    - Replace `.github/workflows/ci.yml`, which still calls `./gradlew`, with the jobs that **CI**
+      in `testing.md` lists, each action pinned to a commit, and add Kotlin, Swift, and Rust to
+      the matrix in `codeql.yml`.
     - Build iOS for the Simulator and run the integration tests there on GitHub's macOS runner
       (ADR-0005: ship Android and iOS together, building iOS on macOS CI).
     - Add `tool/coverage.sh` with floors from the first measurement, and `tool/check_docs.py`,
@@ -255,14 +257,14 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
   - Decide first: approve `sha2` in the register.
   - Do:
     - Build `docs/specs/scan.md`, "Walking storage", "Matching", "Limits", and "Progress and
-      cancelling", and the target list in "The light scan's hiding spots", tuning that list and
+      canceling", and the target list in "The light scan's hiding spots", tuning that list and
       recording why in a `Note:`.
   - Accept:
     - A full scan of a fixture tree finds the EICAR test file wherever it's put; a light scan
       finds it only in the hiding spots.
     - Symbolic-link loops, very deep trees, and very large files stay within the limits, and each
       skipped file is reported with its reason.
-    - A cancelled scan stops before it opens another file.
+    - A canceled scan stops before it opens another file.
   - Verify: `cargo test -p aegis-scan --locked`, from `rust/` (expect pass)
 
 - [ ] **M2.4 — apk: APK, manifest, and signing-certificate parsing, fuzzed**
@@ -306,7 +308,7 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
       reach Rust that M0.4 chose, and the stream in `docs/specs/bridge.md`, "Progress streams".
   - Accept:
     - A full scan of a fixture folder keeps running with the app in the background, shows its
-      progress in its notification, and stops when it's cancelled from the notification or from
+      progress in its notification, and stops when it's canceled from the notification or from
       the app.
   - Verify: `flutter test integration_test/scan_service_test.dart -d <emulator>` on the API 30 and
     API 37 emulators (expect pass)
@@ -439,7 +441,9 @@ its nightly device check.
     - Build `docs/specs/audit.md`, "The rules", over the facts in "Device facts".
   - Accept:
     - Each rule has a test with facts that trigger it and facts that don't.
-  - Verify: `cargo test -p aegis-audit --locked`, from `rust/` (expect pass)
+  - Verify: `cargo test -p aegis-audit --locked`, from `rust/` (expect pass); `cargo tree -p
+    aegis-audit -e normal --depth 1 --locked`, from `rust/` (expect `aegis-core` and `aegis-intel`
+    as its only dependencies)
 
 - [ ] **M4.2 — android: device facts**
   - Depends: M2.5, M4.1
@@ -520,7 +524,7 @@ level, on both platforms.
     - Malformed packets, such as compression loops, are refused within the limits, and the fuzz
       target runs for 10 minutes with no crash.
   - Verify: `cargo test -p aegis-shield --locked`, from `rust/` (expect pass); `cargo fuzz run
-    dns -- -max_total_time=600`, from `rust/` with the pinned nightly (expect no crash)
+    shield_packet -- -max_total_time=600`, from `rust/` with the pinned nightly (expect no crash)
 
 - [ ] **M5.3 — android: the Shield's VpnService**
   - Depends: M2.7, M5.2
@@ -575,7 +579,9 @@ and iOS files scam texts from unknown senders as junk.
   - Accept:
     - Lookalike domains, mixed scripts, shorteners, and links in the bundle get the verdicts the
       spec gives, and no link is fetched.
-  - Verify: `cargo test -p aegis-content --locked`, from `rust/` (expect pass)
+  - Verify: `cargo test -p aegis-content --locked`, from `rust/` (expect pass); `cargo tree -p
+    aegis-content -e normal --depth 1 --locked`, from `rust/` (expect only `aegis-core`,
+    `aegis-intel`, and the crates this task approves in the register)
 
 - [ ] **M6.2 — content: scam-message rules**
   - Depends: M6.1
@@ -690,19 +696,22 @@ once, the user can rate and share it, and the legal documents are in the app.
     Settings' toggles with the list)
 
 - [ ] **M8.2 — ui: the rating prompt, and the Rate and Share buttons**
+  - Note: 2026-12-01: the user's choice: App Store Connect assigns the App Store ID in M9.3, as
+    `docs/specs/app.md` and `docs/specs/ios.md` say, so the iOS **Rate** and **Share** links wait
+    for it, and M9.3 adds them. This task no longer asks for the ID.
   - Depends: M8.1
-  - Decide first: approve Google Play's In-App Review library in the register; accept ADR-0022;
-    the App Store ID, from the App Store Connect record the owner creates.
+  - Decide first: approve Google Play's In-App Review library in the register; accept ADR-0022.
   - Do:
     - Build `docs/specs/app.md`, "The rating prompt" and "Sharing the store listing", and the
       review, rate, and share parts of `docs/specs/android.md` and `docs/specs/ios.md`.
   - Accept:
     - With a test clock, the prompt is asked for on the first foreground at least 7 days after the
       first launch, with no scan running, and never again.
-    - **Rate** opens the store page, and **Share** opens the share sheet with the listing's link,
-      on both platforms.
-  - Verify: `flutter test test/features/settings/` (expect pass); tap both buttons on each
-    reference phone (expect the store page and the share sheet)
+    - On Android, **Rate** opens the store page, and **Share** opens the share sheet with the
+      listing's link. On iOS, the app requests the review prompt, and both buttons wait for the
+      App Store ID that M9.3 adds.
+  - Verify: `flutter test test/features/settings/` (expect pass); tap both buttons on the
+    reference Android phone (expect the store page and the share sheet)
 
 - [ ] **M8.3 — legal: the license, privacy policy, and notices in the app**
   - Depends: M0.2, M8.2
@@ -745,14 +754,21 @@ documents in the app.
   - Verify: Play Console shows each declaration approved
 
 - [ ] **M9.3 — release: App Store privacy details, review notes, and TestFlight**
+  - Note: 2026-12-01: the user's choice: this task adds the App Store ID to the iOS **Rate** and
+    **Share** links, which M8.2 leaves waiting for it.
   - Depends: M9.1
   - Do:
     - Fill in the App Store privacy details from `PRIVACY.md`, and write review notes that explain
       what the iOS app does and doesn't do (ADR-0002).
     - Send a build to external TestFlight testers.
+    - Put the App Store ID that App Store Connect assigns into the iOS **Rate** and **Share**
+      links (`docs/specs/app.md`, "Sharing the store listing").
   - Accept:
     - TestFlight's beta review approves the build.
-  - Verify: App Store Connect shows the build approved for external testing
+    - On the reference iPhone, **Rate** opens Aegis's App Store page, and **Share** opens the
+      share sheet with the listing's link.
+  - Verify: App Store Connect shows the build approved for external testing; tap both buttons on
+    the reference iPhone (expect the App Store page and the share sheet)
 
 - [ ] **M9.4 — release: the budgets measured on the reference phones**
   - Depends: M0.3, M9.1

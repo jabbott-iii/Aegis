@@ -1,7 +1,7 @@
 # 03 — Platforms
 
 Aegis is one Flutter app for Android and iOS, with its detection in Rust (ADR-0001: start over in
-Flutter and Rust, for Android and iOS). The two platforms let an app do very different things, so
+Flutter and Rust, for Android and iOS). The two platforms let an app do different things, so
 the same app offers different protections on each. This document says what each platform allows,
 what Aegis does with it, the order work moves through the platforms, and what is tested on every
 one.

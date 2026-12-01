@@ -159,7 +159,7 @@ here.
 `aegis-apk` and `aegis-content` have limits of their own, in their specs. A file that one of them
 refuses is counted as skipped with `SkipReason::Malformed`, and its hash is still matched.
 
-## Progress and cancelling
+## Progress and canceling
 
 ```rust
 pub struct Progress {
@@ -192,7 +192,7 @@ pub fn run(
 - **Progress.** `run` calls `progress` after every 256 files and after every app, counting work
   instead of reading a clock, so the calls don't depend on the device's speed. Progress carries
   counts only, never a file name.
-- **Cancelling.** Workers read `cancel` before each file and between the chunks of a large file.
+- **Canceling.** Workers read `cancel` before each file and between the chunks of a large file.
   Once it is set, `run` stops the threads, keeps the findings made so far, and returns
   `Outcome::Cancelled`.
 - **Order.** `run` sorts the findings before it returns, so the result doesn't depend on which
@@ -235,7 +235,7 @@ pub fn run(
   built in the test (`docs/specs/intel.md`, "Tests").
 - **Determinism** (M2.3): `rust/crates/scan/tests/determinism.rs` scans the same tree with one
   worker and with eight, and compares the results byte for byte (invariant 5).
-- **Cancelling** (M2.3): a test sets `cancel` from the `progress` callback and checks invariant
+- **Canceling** (M2.3): a test sets `cancel` from the `progress` callback and checks invariant
   8 and the `Cancelled` outcome.
 - **Hostile input** (M2.3, M2.4): the tests above feed names with invalid UTF-8, empty files, and
   files that claim one type and hold another (invariant 9). The fuzz targets that `aegis-apk`

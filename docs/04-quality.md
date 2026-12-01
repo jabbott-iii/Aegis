@@ -79,7 +79,8 @@ memory, so run one emulator at a time.
 
 ## Automated checks and CI
 
-M1.3 builds `.github/workflows/ci.yml`, which runs on every push and pull request to `main`, as
+M1.3 replaces `.github/workflows/ci.yml`, which still runs the earlier Kotlin app's Gradle build
+and so fails on every run, with these jobs. They run on every push and pull request to `main`, as
 the **CI** in `.claude/rules/testing.md` says:
 
 | Job | Runs on | What it runs |
