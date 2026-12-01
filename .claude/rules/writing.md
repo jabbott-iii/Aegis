@@ -17,33 +17,36 @@ each value by its bold name. If a value still reads `[FILL IN: …]`, the rule i
 yet. Work out that value from the repository itself, and tell the user which values are missing
 so they can fill them in.
 
-- **Where text lives:** `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, the templates in
-  `.github/`, `docs/`, `diagrams/`, `AGENTS.md`, `CLAUDE.md`, the rules and skills in `.claude/`
-  and `.agents/`, and in code: KDoc and comments, log and error messages, and the app's strings
-  in `res/values/strings.xml`.
-- **Project name:** Aegis. Its network protection is "Aegis Shield", and its opt-in blocker of
-  AI crawlers is "AI Crawler Shield".
-- **Names to spell exactly:** Jetpack Compose, Material 3, Android Studio, Android Keystore,
-  StrongBox, Hilt, Room, SQLCipher, DataStore, Tink, KDoc, detekt, ktlint, Kover, R8, Google
-  Play, Play Console, CodeQL, Dependabot, Samsung, Xiaomi, and the terms APK, DEX, IOC, VPN, DNS,
-  C2PA, and MASVS.
-- **Specialty:** mobile security on Android: malware detection (signatures, indicators of
-  compromise, DEX heuristics, and on-device classifiers), on-device VPN and DNS filtering,
-  Android permissions and Google Play policy, and signed threat-intelligence updates.
-- **Code block tags:** `kotlin` (Gradle's Kotlin DSL included), `bash`, `xml`, `toml`, `yaml`,
-  `json`, and `text`, and `mermaid` in `diagrams/`.
-- **Sources of truth:** the code, the real output of the build's checks, the roadmap's ticks and
-  notes in `docs/roadmap.md`, `docs/decisions.md`, `docs/requirements.md`, the feature specs in
-  `docs/features/`, and, for platform behavior, Android's developer documentation and Google
-  Play's policies. Commit `6dc14ac` removed the earlier code and docs for a new start, so the
-  history before it records the earlier design, not the current one.
-- **Preview command:** none: preview the changed Markdown. Once the app has screens, their
-  Compose previews in Android Studio show the UI text.
+- **Where text lives:** `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md`, `AGENTS.md`,
+  `CLAUDE.md`, `docs/`, `diagrams/`, the templates in `.github/`, and the rules and skills in
+  `.claude/` and `.agents/`; and in code: doc comments and comments in Dart, Rust, Kotlin, and
+  Swift, error codes and messages, notification text, and the app's strings in `lib/l10n/*.arb`.
+- **Project name:** Aegis. Its protections are named "Network Shield", "Device audit", "Scam and
+  phishing checks", and "AI threat checks"; its two scans are the "light scan" and the "full
+  scan".
+- **Names to spell exactly:** Flutter, Dart, `flutter_rust_bridge`, Material 3, Xcode, Swift,
+  WorkManager, BGTaskScheduler, Network Extension, App Store, App Store Connect, TestFlight,
+  Google Play, Play Console, SQLite, `rusqlite`, CodeQL, Dependabot, abuse.ch, MalwareBazaar,
+  URLhaus, Saira, JetBrains Mono, Samsung, Xiaomi, and the terms APK, DEX, IOC, VPN, DNS, MASVS,
+  and EICAR.
+- **Specialty:** mobile security on Android and iOS: malware detection (signatures, indicators of
+  compromise, and APK and DEX heuristics), on-device DNS filtering through a local VPN, Android
+  permissions and Google Play policy, the iOS sandbox and App Store policy, and signed
+  threat-intelligence updates.
+- **Code block tags:** `dart`, `rust`, `kotlin`, `swift`, `bash`, `yaml`, `json`, `toml`, `xml`,
+  and `text`, and `mermaid` in `diagrams/`.
+- **Sources of truth:** the code, the real output of the **Check commands** in `flutter.md` and
+  `rust.md`, the roadmap's ticks and notes in `docs/roadmap.md`, `docs/decisions.md`, the specs in
+  `docs/specs/`, and, for platform behavior, Android's and Apple's developer documentation and
+  the Google Play and App Store policies. Commit `6dc14ac` removed the earlier Kotlin code and
+  docs for a new start, so the history before it records an earlier design, not this one.
+- **Preview command:** none: preview the changed Markdown. Once M1.1 creates the app, `flutter
+  run` shows the app's text on an emulator.
 - **Commit rule:** `commits.md` in this folder.
 - **Existing British spellings:** "report": fix them only in text you are changing, and mention
   the rest in your summary.
-- **Formal documents:** the privacy policy and the text of Google Play's declarations (Data
-  safety and permission declarations), once they exist, and a `LICENSE` once one is chosen.
+- **Formal documents:** `LICENSE`, which keeps the legal wording of Denarii Dolor's license
+  agreement (ADR-0008).
 
 ## English: spelling and word choice
 

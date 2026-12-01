@@ -27,38 +27,37 @@ yet. Work out that value from the repository itself, and tell the user which val
 so they can fill them in.
 
 - **Docs folder:** `docs/`
-- **Core documents:** `00-overview.md` (purpose, goals, non-goals, performance budgets, risks,
-  and open decisions), `01-architecture.md` (modules, processes, data flows, the data model,
-  background execution, and the tech stack), `02-dependency-policy.md`, `03-platforms.md` (SDK
-  levels, the toolchain, and Android behavior by API level and OEM), `04-quality.md` (tests,
-  detection-quality metrics, malware-sample handling, the device matrix, and CI), and
-  `05-release.md` (build types, versioning, signing, Play tracks, and intel bundle releases).
-  Beside them: `requirements.md`, `threat-model.md`, `permissions-and-policy.md`, `privacy.md`,
-  and `data-sources.md`.
-- **Specs:** `docs/subsystems/<name>.md`, one for each module group, and a feature spec for each
-  protection area in `docs/features/<name>.md`, such as `malware-detection.md` and
-  `network-protection.md`.
-- **Task IDs:** `P<phase>.<task>`, such as `P1.4`, and `S<n>` for technical spikes; the phases
-  end in milestones `M0` to `M4` (the phase table in `README.md`). Task titles use the module
-  groups as areas: `app`, `core`, `engine`, `intel`, `shield`, `ai`, `feature`, and `testing`.
-- **Environments:** unit tests on the JVM, then an Android emulator (API 29 and the target API),
-  then CI on GitHub, then physical devices (the reference mid-range device, then OEM devices such
-  as Samsung and Xiaomi), then Play Console. Claude Code sessions here run Linux with an emulator
-  at most; leave a `⏳ needs <device or service>` line under a task for the rest.
-- **Definition of done:** "Definition of done for a roadmap task" in `AGENTS.md`, which also lists
-  the commands that run every check. Neither exists since the new start (`6dc14ac`):
-  `/build-roadmap-and-docs` writes the agent guide, and the new build adds the commands.
-- **Decision log:** `docs/decisions.md`, with `ADR-NNNN`.
-- **Feature list:** none: the feature specs in `docs/features/` aren't tied to tasks by a check.
+- **Core documents:** `00-overview.md` (the purpose, goals, non-goals, budgets, assumptions,
+  scope, and risks), `01-architecture.md` (the principles, layers, source layout, control flow,
+  threading, and configuration), `02-dependency-policy.md` (the rule for third-party code and the
+  register), `03-platforms.md` (what Android and iOS each allow: storage, background work, the
+  VPN, and store policy), `04-quality.md` (the test layers, detection quality, malware-sample
+  handling, the device matrix, and CI), and `05-release.md` (build profiles, versions, signing,
+  store tracks, and signature-bundle releases). Beside them: `threat-model.md`, and
+  `permissions.md`, which lists every permission and toggle with what it does when on, its risks,
+  its fallback, and its store declaration.
+- **Specs:** `docs/specs/<part>.md`: one for each Rust crate (`core`, `scan`, `apk`, `intel`,
+  `content`, `audit`, `shield`, `store`, and `bridge`), `app.md` for the Flutter app, and
+  `android.md` and `ios.md` for the platform code.
+- **Task IDs:** `M<milestone>.<task>`, such as `M2.3`, with these areas in task titles: the crate
+  names, `ui`, `android`, `ios`, `ci`, `legal`, `release`, and `docs`.
+- **Environments:** the Linux host (Dart and Rust tests), then the Android emulator (API 30 and
+  API 37), then macOS CI (iOS builds and the Simulator), then the reference phones M0.3 picks
+  (Android, then iPhone), then Google Play's testing tracks and TestFlight. Sessions here have
+  Linux and the Android emulator only; leave a `⏳ needs <environment>` line for the rest.
+- **Definition of done:** "Definition of done for a roadmap task" in `AGENTS.md`; the **Check
+  commands** in `flutter.md` and `rust.md` run every check, once M1.1 and M1.2 create them.
+- **Decision log:** `docs/decisions.md`, with `ADR-NNNN`, numbered from ADR-0001 again after the
+  new start; the earlier log is in the history before commit `6dc14ac`.
+- **Feature list:** none.
 - **Status locations:** the roadmap's ticks and `⏳ needs` lines in `docs/roadmap.md`, the
-  status paragraph of `AGENTS.md`, the "Status" section of `README.md`, and the opening
-  paragraphs of `CONTRIBUTING.md`.
+  "Status" paragraph of `AGENTS.md`, and the "Status" section of `README.md`.
 - **Checked documents:** none.
 - **Agent guide:** "Read before working" in `AGENTS.md`.
 - **Update map:** "Documentation" in `CONTRIBUTING.md`.
-- **Diagrams:** Mermaid in `diagrams/` (C4 views and sequence diagrams), drawn from the code at
-  the commit `diagrams/README.md` names, with built parts solid and planned parts dashed with
-  their task.
+- **Diagrams:** Mermaid in `diagrams/`, drawn by `/draw-diagrams` from the code at the commit
+  `diagrams/README.md` names, with built parts solid and planned parts dashed with their task.
+  None are drawn yet.
 - **Gate evidence:** none: each milestone ends in exit criteria that a person checks.
 
 ## Decisions that are the user's

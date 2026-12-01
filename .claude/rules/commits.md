@@ -12,34 +12,39 @@ yet. Work out that value from the repository itself, and tell the user which val
 so they can fill them in. Until **Git access** is filled in, treat it as "read-only".
 
 - **Git access:** "read-only". Agents never stage, commit, amend, push, rebase, reset, or tag
-  (`CONTRIBUTING.md`, "Coding agents"): they leave changes uncommitted for the user to review
-  and offer a commit message.
-- **Done checks:** the task's verification commands and the checks that "Definition of done for
-  a roadmap task" in `AGENTS.md` lists. No build exists since the new start (`6dc14ac`), so until
-  one does, run the "Before finishing" steps in `writing.md` and `roadmap-and-docs.md`, and say
-  that no code checks ran.
-- **Never commit:** `build/`, `.gradle/`, `.kotlin/`, `local.properties`, keystores (`*.jks`,
-  `*.keystore`), `google-services.json`, APKs and app bundles (`*.apk`, `*.aab`), `*.hprof`,
-  `captures/`, `.idea/`, `.claude/settings.local.json`, `CLAUDE.local.md`, and never a malware
-  sample, in the tree, its history, or LFS.
-- **Push effect:** a push to `main`, and every pull request, runs CI (`.github/workflows/ci.yml`,
-  the Gradle checks and instrumented tests on API 29 and API 37 emulators) and CodeQL
-  (`codeql.yml`), which also runs every Monday. Both fail until the new build exists, because
-  they call `./gradlew`.
-- **Scopes:** the module groups by folder name as the new build adds them, such as `app`,
-  `core`, `engine`, `intel`, `shield`, `ai`, and `testing`; `build` for `build-logic/` and the
-  Gradle files; `docs`; `ci` for `.github/`; and `claude` for `.claude/` and `.agents/`. Leave
-  the scope out when a change spans several.
-- **Changes that travel together:** a roadmap task's code, tests, and docs with its ticked box and
-  its notes; a new permission or exported component with its entry in
-  `docs/permissions-and-policy.md`; data stored, retained, or sent with `docs/privacy.md`; a
-  decision with its decision record and every document that states it; and a dependency change
-  with the version catalog and `gradle/verification-metadata.xml`.
-- **Task IDs:** end the summary with the roadmap task's ID or spike in parentheses:
-  `feat(shield): block known scam domains at the DNS level (P3.2)`, or `(S1)` for a spike.
-- **Breaking changes:** a change to the intel bundle format, which uses `!` and bumps
-  `minEngineVersion`; a change to stored data or settings that needs a migration; and a raised
-  `minSdk`. Each names the decision record in `docs/decisions.md` that records it.
+  (`AGENTS.md`, "How to work here"): they leave changes uncommitted for the owner to review and
+  offer a commit message.
+- **Done checks:** the task's `Verify` commands and the checks that "Definition of done for a
+  roadmap task" in `AGENTS.md` lists: the **Check commands** in `flutter.md` and `rust.md`, once
+  M1.1 and M1.2 create them. Before then, run the "Before finishing" steps in `writing.md` and
+  `roadmap-and-docs.md`, and say that no code checks ran.
+- **Never commit:** `build/`, `.dart_tool/`, `coverage/`, `rust/target/`, `rust/fuzz/target/`,
+  `rust/fuzz/artifacts/`, `android/.gradle/`, `android/local.properties`, `android/key.properties`,
+  keystores and signing files (`*.jks`, `*.keystore`, `*.p12`, `*.mobileprovision`), built apps
+  (`*.apk`, `*.aab`, `*.ipa`), the private key that signs signature bundles,
+  `.claude/settings.local.json`, `CLAUDE.local.md`, and never a malware sample, in the tree, its
+  history, or LFS.
+- **Push effect:** a push to `main`, and every pull request, runs `.github/workflows/ci.yml` and
+  `codeql.yml`, and `codeql.yml` also runs every Monday. Both still call `./gradlew` from the
+  Kotlin app the new start removed, so they fail until M1.3 replaces them.
+- **Scopes:** the task areas: the crate names `core`, `scan`, `apk`, `intel`, `content`, `audit`,
+  `shield`, `store`, and `bridge`; `ui` for `lib/`; `android`; `ios`; `ci` for `.github/`;
+  `legal`; `release`; `docs`; and `claude` for `.claude/` and `.agents/`. Leave the scope out
+  when a change spans several.
+- **Changes that travel together:** a roadmap task's code, tests, and docs with its ticked box,
+  its notes, and the **Status locations**; a change to the bridge's API with the regenerated Dart
+  bindings; a new permission or toggle with `docs/permissions.md` and `PRIVACY.md`; a change to
+  the signature-bundle format with its version and fixtures; a decision with its record and every
+  document that states it; a package with its row in the register in
+  `docs/02-dependency-policy.md`; and `pubspec.yaml` with `pubspec.lock`, and a `Cargo.toml` with
+  `rust/Cargo.lock`.
+- **Task IDs:** end the summary with the roadmap task's ID in parentheses:
+  `feat(scan): match file hashes against the bundle (M2.3)`.
+- **Breaking changes:** a change to the signature-bundle format, which bumps its format version
+  so older apps refuse it; a change to the report database's schema, which needs a migration
+  that keeps every report; a raised minimum Android or iOS version; and any change to the app ID,
+  which never changes after the first store upload. Each names the decision record in
+  `docs/decisions.md` that records it.
 
 ## Handing off commit messages
 
