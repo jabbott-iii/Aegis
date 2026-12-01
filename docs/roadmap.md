@@ -120,6 +120,11 @@ hand, and has accepted the choices from both spikes.
 with CI on Linux and macOS.
 
 - [ ] **M1.1 — ui: create the Flutter project**
+  - Note: 2026-12-01: the owner chose to write the root `.gitignore` ahead of this task, with
+    `/set-up-github`. It covers every path in **Never commit** and the root patterns of Flutter
+    3.50.1's app template. `flutter create` doesn't overwrite a file that exists, so this task
+    checks that file against the template instead of writing it; the template still adds its own
+    `android/.gitignore` and `ios/.gitignore`.
   - Depends: M0.1
   - Decide first: approve `material_ui` and `flutter_lints` in the register; accept ADR-0012
     (Flutter 3.50.1, Rust 1.100.0, Android 11 and iOS 15 or later, and `dev.jabbott.aegis`).

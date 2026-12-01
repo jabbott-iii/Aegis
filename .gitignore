@@ -1,0 +1,83 @@
+# Paths Git never tracks in Aegis. Most come from **Never commit** in
+# `.claude/rules/commits.md`; the rest come from the files `flutter create` and
+# `cargo new` write, and from the language rules in `.claude/rules/`.
+#
+# Editor and operating-system files, such as `.idea/`, `.vscode/`, `.DS_Store`,
+# and `*.swp`, belong in each person's global ignore file
+# (`~/.config/git/ignore`), not here.
+
+# Environment files, which can hold tokens. An example file stays tracked.
+.env
+.env.*
+!.env.example
+
+# Claude Code's personal files. The shared rules and skills in `.claude/` stay
+# tracked.
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Signing material: Android keystores and their passwords, and Apple
+# certificates and provisioning profiles (`docs/05-release.md`, "Signing").
+# The private key that signs signature bundles stays offline and never enters a
+# clone (ADR-0014: bundles are signed with Ed25519 and verified before parsing).
+# If M2.4 commits test APKs or test keystores, it adds an exception for
+# `rust/crates/apk/tests/fixtures/` after this group.
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+key.properties
+
+# Built apps, which CI and the release pipeline build from source.
+*.apk
+*.aab
+*.ipa
+
+# Flutter and Dart: the tool's caches, build output, and coverage, and the
+# symbol maps that obfuscated release builds write.
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+/coverage/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+migrate_working_dir/
+.widget_preview/
+app.*.symbols
+app.*.map.json
+*.log
+
+# Rust: the build folder, and the fuzzers' build folder, crash files, and
+# coverage. A crash input that becomes a test is copied into the crate's
+# `tests/` (`.claude/rules/testing.md`). `rust/Cargo.lock` and
+# `rust/rust-toolchain.toml` stay tracked.
+rust/target/
+rust/fuzz/target/
+rust/fuzz/artifacts/
+rust/fuzz/coverage/
+
+# Android and Kotlin: Gradle's caches and build output, the native build
+# folder, and the machine's SDK path. The Gradle wrapper's properties stay
+# tracked.
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+*.class
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# iOS and Swift: Xcode's per-user data and build folders, and Swift Package
+# Manager's. The Xcode project, its shared schemes in `xcshareddata/`, and
+# `Package.resolved` stay tracked.
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+
+# Python caches from the scripts in `tool/`.
+__pycache__/
+*.pyc
