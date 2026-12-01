@@ -1,20 +1,20 @@
-# Dependency update PRs (docs/02-dependency-policy.md, "Updates"). Dependabot doesn't regenerate
-# gradle/verification-metadata.xml, so a Gradle update PR fails CI until someone reviews the new
-# artifacts and regenerates the metadata in the same PR. That review step is intended.
+# Dependency update pull requests (docs/02-dependency-policy.md, "The process"). Each is
+# reviewed like a new dependency, with its changelog and new transitive dependencies.
+# Only the workflows' actions exist so far. M1.3 adds pub, Cargo, and Gradle once their
+# manifests exist, because Dependabot fails on an ecosystem whose manifest it can't find.
 version: 2
 updates:
-  - package-ecosystem: gradle
-    directory: /
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: "weekly"
+    # Wait a week after each release, so a broken or malicious one can be found and
+    # pulled first. Security updates don't wait.
+    cooldown:
+      default-days: 7
     groups:
-      androidx:
-        patterns: ['androidx.*']
-      kotlin:
-        patterns: ['org.jetbrains.kotlin*', 'com.google.devtools.ksp*']
-
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
+      actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "ci"

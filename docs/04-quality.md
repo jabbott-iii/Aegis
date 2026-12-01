@@ -94,8 +94,12 @@ the **CI** in `.claude/rules/testing.md` says:
 - **Coverage:** `tool/coverage.sh` (M1.3) measures Rust and Dart coverage and fails below the
   floors at its top, as the **Coverage command** and **Coverage floor** in
   `.claude/rules/testing.md` say.
-- **Dependencies:** Dependabot opens update pull requests; each is reviewed like any new
-  dependency (`docs/02-dependency-policy.md`).
+- **Code scanning:** `.github/workflows/codeql.yml` runs CodeQL over the workflows, with its
+  `security-extended` queries, on every push and pull request to `main` and every Monday. M1.3
+  adds Kotlin, Swift, and Rust to it.
+- **Dependencies:** `.github/dependabot.yml` has Dependabot open weekly update pull requests for
+  the workflows' actions, and M1.3 adds pub, Cargo, and Gradle. Each update is reviewed like any
+  new dependency (`docs/02-dependency-policy.md`).
 - **Required checks:** making these jobs required before a merge is a repository setting only the
   owner can change.
 - **Performance budgets:** no test enforces the budgets in `docs/00-overview.md`, "Budgets", until

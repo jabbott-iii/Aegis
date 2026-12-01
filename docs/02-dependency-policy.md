@@ -61,7 +61,8 @@ record proposes. Each task records the license it checked.
 | Material widgets, which Flutter 3.50 moved out of the SDK | `material_ui` | Open | M1.1 |
 | Dart lints | `flutter_lints` (dev) | Open | M1.1 |
 | Calling Rust from Dart (ADR-0011) | `flutter_rust_bridge` and `flutter_rust_bridge_hooks` 2.13.0, the `flutter_rust_bridge` crate, and its code generator | Open | M1.2 |
-| CI actions | GitHub's checkout, cache, and CodeQL actions, each pinned to a commit | Open | M1.3 |
+| Code scanning of the workflows | `actions/checkout` v7.0.1 and `github/codeql-action` v4.39.5, both MIT-licensed by GitHub, each pinned to a commit | Approved 2026-12-01 | M1.3, early, with `/set-up-github` |
+| Other CI actions | GitHub's cache action, and any other action CI needs, each pinned to a commit | Open | M1.3 |
 | Rust coverage | rustup's `llvm-tools` component | Open | M1.3 |
 | Fonts (ADR-0006) | Saira and JetBrains Mono | Open | M1.4 |
 | Localization | `flutter_localizations` from the SDK, and `intl` | Open | M1.5 |

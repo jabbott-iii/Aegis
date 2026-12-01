@@ -25,8 +25,10 @@ so they can fill them in. Until **Git access** is filled in, treat it as "read-o
   `.claude/settings.local.json`, `CLAUDE.local.md`, and never a malware sample, in the tree, its
   history, or LFS.
 - **Push effect:** a push to `main`, and every pull request, runs `.github/workflows/ci.yml` and
-  `codeql.yml`, and `codeql.yml` also runs every Monday. Both still call `./gradlew` from the
-  Kotlin app the new start removed, so they fail until M1.3 replaces them.
+  `codeql.yml`, and `codeql.yml` also runs every Monday. `ci.yml` still calls `./gradlew` from
+  the Kotlin app the new start removed, so it fails until M1.3 replaces it; `codeql.yml` scans
+  the workflows. On `main`, `.github/dependabot.yml` also has Dependabot open weekly pull
+  requests for the workflows' actions.
 - **Scopes:** the task areas: the crate names `core`, `scan`, `apk`, `intel`, `content`, `audit`,
   `shield`, `store`, and `bridge`; `ui` for `lib/`; `android`; `ios`; `ci` for `.github/`;
   `legal`; `release`; `docs`; and `claude` for `.claude/` and `.agents/`. Leave the scope out

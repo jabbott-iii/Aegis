@@ -163,6 +163,12 @@ with CI on Linux and macOS.
     pass)
 
 - [ ] **M1.3 — ci: CI on Linux and macOS, CodeQL, coverage, and the generated-code check**
+  - Note: 2026-12-01: the owner chose to fix two files that failed on every run ahead of this
+    task, with `/set-up-github`. `codeql.yml` now scans only the workflows (`actions`, with the
+    `security-extended` queries), with `actions/checkout` v7.0.1 and `github/codeql-action`
+    v4.39.5, both approved in the register; this task adds Kotlin, Swift, and Rust to its matrix.
+    `dependabot.yml` lists only `github-actions`; this task adds pub, Cargo, and Gradle. `ci.yml`
+    still calls `./gradlew` until this task replaces it.
   - Depends: M1.2
   - Decide first: approve the actions and rustup's `llvm-tools` in the register; which Xcode to
     pin.

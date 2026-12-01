@@ -1,51 +1,47 @@
-# CodeQL for Java and Kotlin (docs/04-quality.md, "CI (GitHub Actions)").
-name: CodeQL
+# CodeQL, GitHub's code scanner (docs/04-quality.md, "Automated checks and CI").
+# It scans the workflows for now. M1.3 adds Kotlin, Swift, and Rust once the app and the
+# Rust workspace exist; CodeQL can't read Dart.
+name: "CodeQL"
 
 on:
   push:
-    branches: [main]
+    branches: ["main"]
   pull_request:
+    branches: ["main"]
   schedule:
-    - cron: '23 4 * * 1'
+    - cron: "23 4 * * 1"
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   analyze:
-    name: Analyze (java-kotlin)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    name: "Analyze (${{ matrix.language }})"
+    # CodeQL analyzes Swift only on macOS.
+    runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
+    timeout-minutes: 30
     permissions:
-      contents: read
-      security-events: write
+      contents: read # check out the code
+      security-events: write # upload the results
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: "actions"
+            build-mode: "none"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "Check out the repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - name: "Initialize CodeQL"
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          distribution: temurin
-          java-version: '21'
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: "Analyze"
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          cache-read-only: true
-
-      - uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
-        with:
-          languages: java-kotlin
-          build-mode: manual
-
-      # CodeQL has to watch the compiler run, so caches and the Kotlin daemon are off here.
-      # `classes` compiles the pure JVM modules that :app doesn't depend on.
-      - name: Build
-        run: >
-          ./gradlew --no-daemon --no-build-cache --no-configuration-cache
-          -Pkotlin.compiler.execution.strategy=in-process
-          assembleDebug classes
-
-      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
-        with:
-          category: /language:java-kotlin
+          category: "/language:${{ matrix.language }}"
