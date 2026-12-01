@@ -1,201 +1,91 @@
 # Aegis
 
-Aegis is a planned Android security app, written in Kotlin. It gives you
-standard mobile antivirus protection and adds defenses against AI-era
-threats. It will cover five areas:
+Aegis is a planned security app for Android and iOS phones, written in Dart with Flutter and in
+Rust. It protects you against traditional threats, such as malware, stalkerware, phishing, and
+scams, and against AI-era threats, such as fake AI-assistant apps and prompt injection hidden in
+text. Every verdict is made on your phone: your files, apps, and reports never leave it.
 
-- **Malware protection:** scans apps when they are installed or updated, on
-  demand, and on a schedule. Detection uses signature and IOC matching (hash,
-  package, signing certificate), manifest and DEX heuristics, and an
-  on-device ML classifier. It covers stalkerware detection with a
-  safety-first removal flow, and scans APK files in Downloads.
-- **Device security audit:** checks screen lock, patch age, developer
-  options and USB debugging, user-installed CA certificates, risky permission
-  grants, and apps holding accessibility, notification-listener, or
-  device-admin access.
-- **Network protection ("Aegis Shield"):** a local, on-device VPN that blocks
-  malware, phishing, scam, and stalkerware command-and-control domains at the
-  DNS level. It attributes blocks to individual apps and offers a link
-  checker and a QR checker. Traffic is never decrypted.
-- **AI threat defense:** flags fake AI-assistant apps, audits which apps
-  have AI capabilities alongside screen or notification access, and alerts
-  when an app gains screen-reading access. It also detects scam messages,
-  scans for prompt injection and hidden text, and offers voice-clone scam
-  safeguards. A media provenance check (C2PA) is planned for after 1.0.
-- **AI Crawler Shield** (a toggle, off by default): blocks connections from
-  this device to the published network ranges of AI crawlers, AI search
-  indexers, and user-triggered AI fetchers. It can also control which apps may
-  send data to AI services, and it explains how exposed the device actually
-  is. The [feature spec](docs/features/ai-crawler-shield.md) says exactly what
-  it can and cannot do.
+What it will do:
 
-Five principles shape the design:
+- **Malware scans (Android):** a light scan of common hiding spots every night from 01:00 local
+  time, a full scan of every installed app and all shared storage every Monday from 01:00 in its
+  place, and either scan whenever you run it by hand.
+- **Reports:** every scan files a report under its year and month, so you can look back through
+  old ones; a filter separates light scans from full scans, and any report can be exported as CSV
+  or PDF and shared.
+- **Device audit:** checks your phone's security settings and links to each fix.
+- **Network Shield:** blocks known malicious, phishing, and scam domains for every app, at the DNS
+  level, without decrypting anything.
+- **Scam and phishing checks:** a link and QR checker; scam alerts from notifications on Android,
+  and filtering of scam texts from unknown senders on iOS.
+- **AI threat checks:** fake AI-assistant apps, AI apps that can read your screen or
+  notifications, and prompt injection or hidden text.
 
-1. **On-device first.** Verdicts are computed locally. By default the only
-   network traffic is the download of signed threat-intelligence updates
-   (ADR-0001).
-2. **No TLS interception.** Aegis never installs a CA certificate and never
-   decrypts traffic (ADR-0002).
-3. **Honest claims.** The UI states only protections that have been verified
-   on real devices. Platform limits are explained to the user, not hidden.
-4. **Least privilege.** Every permission maps to a feature, is requested
-   only when that feature is enabled, and comes with a working fallback
-   ([`docs/permissions-and-policy.md`](docs/permissions-and-policy.md)).
-5. **Deterministic verdicts.** LLMs can help explain a result but never
-   decide one (ADR-0005).
+Every feature that can affect other apps has its own toggle, off until you turn it on, with a
+short description of what it does and its risks. On iOS, Apple's rules and the iOS sandbox don't
+let an app scan for malware, so the iOS app offers the other protections and doesn't claim to
+scan (ADR-0002 in [`docs/decisions.md`](docs/decisions.md)).
 
-It is written in Kotlin with Jetpack Compose and Material 3. Rust is
-planned only for resource-intensive native code, such as DEX parsing in the
-isolated parser process, and only when a benchmark on the reference device
-shows that Kotlin misses or nearly misses its budget and Rust wins
-(ADR-0008, which is proposed;
-[`docs/06-native-code.md`](docs/06-native-code.md)). Aegis runs on
-Android 10 (minSdk 29, chosen on 2026-11-01 in ADR-0007, which is still
-proposed) and newer, and targets Android 17 (targetSdk 37). Since
-Aug 31 2026, Google Play has required new apps and updates to target
-Android 16 (API 36) or higher.
+The design follows a few rules: verdicts are made on the phone by fixed rules, never by a language
+model; the only network traffic is signed signature updates and the Network Shield's DNS lookups;
+and Aegis removes nothing without your confirmation. The look comes from
+[jabbott.dev](https://jabbott.dev/): dark by default, with a light option.
 
 ## Status
 
-**Phase 0 (foundations) is in progress.** The build, the CI workflows, and
-an app shell exist. The shell offers no protection yet.
+**M0 (the plan) is in progress.** The plan, decisions, and design documents are written (M0.1).
+No app code exists yet: M1.1 creates the Flutter project. The earlier Kotlin app was removed for
+this new start on 2026-12-01; its history is before commit `6dc14ac`.
+[`docs/roadmap.md`](docs/roadmap.md) lists every milestone and task.
 
-- **Built and verified locally:**
-  - a multi-module Gradle build with a version catalog and convention
-    plugins in `build-logic/` (AGP 9.5 with built-in Kotlin, Gradle 9.8.2, a
-    JDK 21 daemon);
-  - the `checkModuleGraph` and `checkSourceRules` checks, with unit tests;
-  - the foundation modules `app`, `core:common`, `core:model`, `core:ui` (a
-    design system with previews), and `testing:common`, with Hilt DI,
-    injected dispatchers, and the PII-safe logging facade;
-  - `core:security`: per-database secrets wrapped by an Android Keystore
-    AES-256-GCM key (StrongBox when available) through Tink, a cross-process
-    lock, and no key replacement while a secret is stored;
-  - `core:data`: a SQLCipher 4.20 and Room 3.0.3 factory that never deletes
-    a database and allows only migrations, and a multi-process settings
-    DataStore.
-- **Local gates:** on 2026-11-01 the full local gate set passed: the debug
-  and release builds, unit tests, Kover, lint, detekt, ktlint, licensee,
-  the build-logic tests, and the hook self-tests. Instrumented tests passed
-  on an API 37 emulator. They weren't run on API 29 locally; CI covers it.
-- **CI on GitHub passes.** The first runs failed dependency verification,
-  because the metadata was written from a warm Gradle cache. After it was
-  regenerated from an empty cache, CI on `main` passed on 2026-11-08,
-  including the instrumented smoke tests on API 29 and API 37, and CodeQL
-  passes too (`docs/02-dependency-policy.md`, "Dependency verification").
-- **Not started:** the technical spikes S1–S8 and everything from Phase 1
-  on.
-- **No Rust code yet.** ADR-0008 would allow Rust for measured hot paths.
-  The `native/` workspace, its build, and its gates are planned for P0.10,
-  which starts only when a workload meets the admission criteria
-  ([`docs/06-native-code.md`](docs/06-native-code.md), "Admission
-  criteria").
-- **Decisions:** all eight ADRs are *Proposed*. Each design decision here is
-  a proposal and stays one until its ADR in
-  [`docs/decisions.md`](docs/decisions.md) is marked *Accepted*.
-
-| Phase | What it delivers | Exit milestone |
-| :- | :- | :- |
-| 0 | Project scaffold, CI, core security plumbing, technical spikes S1–S8 | M0 Foundations ready |
-| 1 | App inventory, IOC matching, metadata heuristics, scan UX, device audit | M1 (with Phase 2) |
-| 2 | Intel pipeline (CI), bundle format, signing, update client | M1 Scanner alpha |
-| 3 | Local VPN, DNS filter, per-app attribution, link and QR checker, network checks | M2 (with Phase 4) |
-| 4 | AI Crawler Shield: range ingestion, routing, AI egress control, exposure check | M2 Shield beta |
-| 5 | AI threat defense features | M3 AI defense beta |
-| 6 | DEX static analysis, rules engine, ML classifier, false-positive corpus | Feeds M4 |
-| 7 | MASVS review, performance and battery work, Play declarations, closed testing | M4 1.0 on Play |
-
-[`docs/roadmap.md`](docs/roadmap.md) breaks each phase into tasks with
-acceptance criteria.
-
-## Build and run
-
-You need:
-
-| Tool | Notes |
+| Milestone | What works at its end |
 | :- | :- |
-| Android Studio | The latest stable version |
-| JDK 21 | Runs the Gradle daemon (`gradle/gradle-daemon-jvm.properties`), because detekt 1.23 can't start on JDK 25. Gradle doesn't download one: it must be on `JAVA_HOME` or `PATH`, or in a detected location. To use Android Studio's JBR, point `JAVA_HOME` at it. |
-| Android SDK | With the compileSdk platform, API 37 (`platforms;android-37.0`). Set `ANDROID_HOME`, or `sdk.dir` in the gitignored `local.properties`. |
-| An emulator or device | API 29 or newer, for the instrumented tests |
-| `python3` | Standard library only, for the Claude Code hooks and their self-tests |
+| M0 | The plan, the legal drafts, the reference phones, and the answers on scheduling and threat feeds |
+| M1 | An app shell on Android and iOS that calls Rust, built and tested in CI |
+| M2 | Manual scans on Android, with reports by year and month, and export |
+| M3 | Nightly and Monday scans, with signature updates |
+| M4 | The Device audit on both platforms, and the iOS nightly device check |
+| M5 | The Network Shield on both platforms |
+| M6 | Scam and phishing checks |
+| M7 | AI threat checks |
+| M8 | Settings, the rating prompt, sharing, and the legal documents |
+| M9 | Aegis 1.0 on Google Play and the App Store |
 
-```bash
-git clone https://github.com/jabbott-iii/Aegis.git
-cd Aegis
-./gradlew assembleDebug
-```
+## Building
 
-This builds the app shell, which offers no protection yet.
-[`CONTRIBUTING.md`](CONTRIBUTING.md) ("Development setup") has more on
-finding a JDK.
+There's nothing to build yet. Once M1.1 and M1.2 exist, you'll need:
 
-Other things to run:
-
-| Command | What it runs |
+| Tool | Version |
 | :- | :- |
-| `./gradlew assembleDebug assembleRelease` | The debug and release builds |
-| `./gradlew test koverVerify` | Unit tests and the ≥ 80% engine coverage gate |
-| `./gradlew lint detekt ktlintCheck` | Android Lint, detekt, and ktlint |
-| `./gradlew checkModuleGraph checkSourceRules` | The module dependency rules and the source rules |
-| `./gradlew connectedDebugAndroidTest` | Instrumented tests on an attached emulator or device |
+| Flutter | 3.50.1, with Dart 3.14.0 (ADR-0012) |
+| Rust | 1.100.0, pinned in `rust/rust-toolchain.toml`, with the Android and iOS targets |
+| Android SDK and NDK | Platform 37, and the NDK that Flutter 3.50.1 uses |
+| Xcode | The version M1.3 pins, on macOS; CI builds iOS on GitHub's macOS runners |
 
-[`AGENTS.md`](AGENTS.md) ("Commands") lists every gate that CI runs.
-
-## Repository layout
-
-| Path | Contents |
-| :- | :- |
-| `app/` | The application: navigation, the DI root, the manifest merge point |
-| `core/` | The foundation modules: `common`, `model`, `data`, `security`, `ui` |
-| `testing/` | Shared test code (`testing/common`) and, later, benign fixture apps |
-| `build-logic/` | The convention plugins and the module-graph and source-rule checks |
-| `config/detekt/` | The detekt configuration |
-| `gradle/` | The version catalog, dependency verification metadata, the daemon JVM setting, the wrapper |
-| `docs/` | The design: overview, architecture, requirements, feature specs, policy, roadmap, decisions |
-| `diagrams/` | Diagrams of the architecture and the main flows |
-| `.github/` | The CI and CodeQL workflows, Dependabot, issue and pull request templates |
-| `.claude/` | Shared Claude Code configuration: rules, skills, review agents, hooks |
-
-The other modules in `docs/01-architecture.md` ("Module layout"), under
-`engine/`, `intel/`, `shield/`, `ai/`, `feature/`, and `tools/`, are added
-when their phase starts. The Rust workspace, `native/`, is added by P0.10
-if a workload is admitted (ADR-0008).
+[`CONTRIBUTING.md`](CONTRIBUTING.md) has the setup and the commands.
 
 ## Documentation
 
 | Document | Covers |
 | :- | :- |
-| [`docs/00-overview.md`](docs/00-overview.md) | Purpose, goals, non-goals, performance budgets, risks, open decisions |
-| [`docs/01-architecture.md`](docs/01-architecture.md) | Modules, processes, components, data flows, data model, background execution, tech stack |
-| [`docs/02-dependency-policy.md`](docs/02-dependency-policy.md) | What may be added, forbidden SDKs, the license allowlist, dependency verification, Rust crates |
-| [`docs/03-platforms.md`](docs/03-platforms.md) | SDK levels, the toolchain, Android behavior by API level and OEM |
-| [`docs/04-quality.md`](docs/04-quality.md) | Test strategy, detection-quality metrics, malware-sample handling, the device matrix, CI |
-| [`docs/05-release.md`](docs/05-release.md) | Build types, versioning, signing and secrets, Play tracks, intel bundle releases |
-| [`docs/06-native-code.md`](docs/06-native-code.md) | When Rust is allowed, the `native/` layout, the JNI bridge, safety rules, the Rust toolchain, and the Rust gates (all planned) |
-| [`docs/requirements.md`](docs/requirements.md) | Functional and non-functional requirements with IDs and priorities |
-| [`docs/roadmap.md`](docs/roadmap.md) | Every phase and task, with acceptance criteria, and the spikes S1–S8 |
-| [`docs/decisions.md`](docs/decisions.md) | Architecture decision records |
-| [`docs/threat-model.md`](docs/threat-model.md) | Threats Aegis defends against, threats to Aegis itself, and residual gaps |
-| [`docs/permissions-and-policy.md`](docs/permissions-and-policy.md) | Each permission's justification, Play declarations, distribution rules, and the Data safety mapping |
-| [`docs/privacy.md`](docs/privacy.md) | Data inventory, what leaves the device, retention, and logging |
-| [`docs/data-sources.md`](docs/data-sources.md) | Threat-intel and crawler-range sources, with license and terms status |
-| Feature specs | [Malware detection](docs/features/malware-detection.md) · [Device security audit](docs/features/device-security-audit.md) · [Network protection](docs/features/network-protection.md) · [AI Crawler Shield](docs/features/ai-crawler-shield.md) · [AI threat defense](docs/features/ai-threat-defense.md) |
-| [`docs/subsystems/`](docs/subsystems/) | One design spec per module group |
-| [`diagrams/`](diagrams/) | C4 views of the system, and the scan, DNS lookup, and intel update sequences |
+| [`docs/00-overview.md`](docs/00-overview.md) | Purpose, goals, non-goals, budgets, assumptions, scope, and risks |
+| [`docs/01-architecture.md`](docs/01-architecture.md) | Principles, layers, screens, source layout, control flow, threads, and configuration |
+| [`docs/02-dependency-policy.md`](docs/02-dependency-policy.md) | The rule for third-party code, and the register of decisions |
+| [`docs/03-platforms.md`](docs/03-platforms.md) | What Android and iOS each allow, and what Aegis does on each |
+| [`docs/04-quality.md`](docs/04-quality.md) | Test layers, detection quality, malware-sample handling, the device matrix, and CI |
+| [`docs/05-release.md`](docs/05-release.md) | Build profiles, versions, signing, signature-bundle releases, and the release checklist |
+| [`docs/threat-model.md`](docs/threat-model.md) | What Aegis protects, from whom, and the risks that remain |
+| [`docs/permissions.md`](docs/permissions.md) | Every permission and toggle, with what it does, its risks, and its fallback |
+| [`docs/decisions.md`](docs/decisions.md) | The decision records |
+| [`docs/roadmap.md`](docs/roadmap.md) | Every milestone and task, and the backlog |
+| [`docs/specs/`](docs/specs/) | How each part works: the Rust crates, the Flutter app, and the Android and iOS code |
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Coding agents read
-[`AGENTS.md`](AGENTS.md) (Claude Code also reads [`CLAUDE.md`](CLAUDE.md)).
-Report security issues privately, as [`SECURITY.md`](SECURITY.md)
-describes.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). Coding agents read [`AGENTS.md`](AGENTS.md). Report
+security issues privately, as [`SECURITY.md`](SECURITY.md) describes.
 
 ## License
 
-No license has been chosen yet, and there is no `LICENSE` file. This is
-open decision #7 in [`docs/00-overview.md`](docs/00-overview.md) ("Open
-decisions"). The owner decides on one before accepting outside
-contributions or bundling third-party data, because some data sources carry
-attribution or commercial-use terms
-([`docs/data-sources.md`](docs/data-sources.md)).
+Aegis will be a paid app under a license agreement adapted from Denarii Dolor's (ADR-0008). M0.2
+drafts the `LICENSE` file; until then, no license has been granted.
