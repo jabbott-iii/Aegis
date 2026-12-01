@@ -38,6 +38,7 @@ against them, the risks that remain, and the changes that call for a new review.
 | A crafted file, APK, or DNS packet exploits a parser | Every parser is Rust with no `unsafe` (the **Unsafe policy** in `.claude/rules/rust.md`), with size, depth, and time limits in its spec, tests with hostile input, and a fuzz target | M2.3, M2.4, M5.2, M6.1, M7.3 |
 | A crafted file exhausts memory or time and stops the scan | Limits on each file's size and on the work spent on it; a file over a limit is recorded as skipped, and the scan goes on (`docs/specs/scan.md`, "Limits") | M2.3 |
 | Aegis leaks the user's files, apps, or browsing | Nothing but signature downloads and the Shield's forwarded DNS leaves the phone; no analytics, crash reporting, or ads (ADR-0013) | M3.3, M5.3, M5.4 |
+| A cloud backup or a transfer to a new phone copies reports off the phone | Android's backup and device transfer are turned off, and iOS backups exclude every folder of Aegis's data (ADR-0026: Aegis keeps its data out of cloud backups and device-to-device transfers) | M2.7, M3.3, M5.4 |
 | A network attacker reads or changes a bundle download | HTTPS, and the signature check, which a changed bundle fails (ADR-0014) | M3.3 |
 | Decrypting traffic exposes the user and breaks apps | The Shield works at DNS only, with no certificate authority and no decryption; decrypting traffic is a non-goal (ADR-0016: the Network Shield blocks at DNS only) | M5.3, M5.4 |
 | A Shield failure cuts the phone off the internet | The Shield fails open: lookups keep working unfiltered, and the app shows an alert (ADR-0016) | M5.3, M5.4 |
@@ -48,7 +49,7 @@ against them, the risks that remain, and the changes that call for a new review.
 | An app with AI features reads the screen or notifications | The audit flags apps that hold screen-reading or notification access | M7.2 |
 | Aegis holds the same powerful access it warns about | No accessibility service (ADR-0017: Aegis uses no accessibility service), no device admin, and each feature that affects other apps behind its own toggle (ADR-0004: a toggle, a description, and the risks for every feature that can affect other apps) | M5.5, M6.4, M8.1 |
 | Malware stops the nightly scan | WorkManager keeps scheduled work across reboots; a missed scan runs at the next chance and is marked late, and Home shows the last scan's time (ADR-0003: a light scan every night and a full scan on Mondays, from 01:00 local time; ADR-0021: scheduling uses WorkManager and BGTaskScheduler) | M3.1, M3.2, M3.4 |
-| Someone with the phone reads reports | The operating system's file encryption protects the database while the phone is locked; reports hold no file contents (ADR-0019) | M2.7 |
+| Someone with the phone reads reports | The operating system's file encryption protects the database while the phone is off, and after a restart until the first unlock; after that, the phone's lock screen is the only barrier. Reports hold no file contents (ADR-0019) | M2.7 |
 | A compromised dependency hides malware from scans | No package without the owner's approval and a register entry, exact versions, and committed lock files (ADR-0007: ask before each third-party package, and keep a register) | Every task that adds a package |
 
 ## Residual risks
@@ -56,8 +57,8 @@ against them, the risks that remain, and the changes that call for a new review.
 These remain after the controls, and the owner has accepted or will decide them where noted:
 
 - **Reports on a rooted phone.** Another app with root access can read the report database,
-  including file paths and app names, because Aegis doesn't encrypt it itself (ADR-0019, an
-  accepted risk if that record is accepted).
+  including file paths and app names, because Aegis doesn't encrypt it itself (ADR-0019, a risk
+  the owner accepted with that record on 2026-12-01).
 - **Encrypted DNS.** Apps that use their own encrypted DNS bypass the Network Shield (ADR-0016);
   the toggle's risks say so (`docs/permissions.md`, "Toggles").
 - **New threats between bundles.** Detection is only as current as the last bundle, with no cloud

@@ -20,6 +20,7 @@ These records shaped it:
 - ADR-0016: the Network Shield blocks at DNS only, with no certificate and no decryption.
 - ADR-0017: Aegis uses no accessibility service.
 - ADR-0024: Aegis removes nothing without the user's confirmation.
+- ADR-0026: Aegis keeps its data out of cloud backups and device-to-device transfers.
 
 The app ID is `dev.jabbott.aegis`, with minSdk 30, targetSdk 36, and compileSdk 37 (ADR-0012).
 
@@ -252,6 +253,18 @@ find AI apps that can read the screen or notifications.
   `REQUEST_DELETE_PACKAGES` and makes Android show its own confirmation. Kotlin starts it only
   after the user taps **Uninstall** on a finding.
 
+## Backups
+
+Aegis's data never leaves the phone in a backup (ADR-0026). Reports hold file paths, app names,
+and the Shield's blocked names, and Android's Auto Backup would otherwise copy them to the user's
+Google Drive. When M2.7 creates the database, the manifest gets two settings:
+
+- `android:allowBackup="false"`, which stops cloud backup and device-to-device transfer on
+  Android 11;
+- `android:dataExtractionRules`, pointing to rules that exclude every domain from both
+  `cloud-backup` and `device-transfer`. Android 12 and later read these rules for apps that target
+  Android 12 or later, and there `allowBackup="false"` alone doesn't stop device transfer.
+
 ## Exported components
 
 The app will export three components and nothing else:
@@ -280,6 +293,8 @@ The app will export three components and nothing else:
 8. Without "All files access", a scan still checks the installed apps, and its report lists what
    it skipped.
 9. The manifest exports only the three components above.
+10. The manifest turns off backup, and its data extraction rules exclude every domain from cloud
+    backup and device transfer.
 
 ## Tests
 
@@ -300,4 +315,5 @@ only a fixture folder it creates, never the tester's own files.
 | PDF | An integration test that renders a fixture document and checks that the file starts with `%PDF-` and has the expected page count | M2.10 |
 | 2 | Widget tests in `docs/specs/app.md` cover the confirmation; the system prompt is a manual check | M2.8 |
 | 7, 9 | A check of the release build's manifest and of the code for `android.util.Log` | M9.2 |
+| 10 | A check of the merged manifest's backup settings and of the extraction rules file | M2.7, M9.2 |
 | Review, Rate, Share | Manual checks on the emulator with Google Play installed, written in the task's `Verify` | M8.2 |

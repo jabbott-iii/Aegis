@@ -179,7 +179,7 @@ Kotlin app's log is in the history before commit `6dc14ac`.
 
 ## ADR-0008 — The license and privacy policy follow Denarii Dolor's
 
-- **Status:** Accepted
+- **Status:** Accepted; ADR-0025 adds two changes to the license
 - **Date:** 2026-12-01
 - **Context:** The owner asked for a license and privacy policy effectively the same as Denarii
   Dolor's. Denarii Dolor's `LICENSE` is a perpetual end-user license agreement (version 1.0,
@@ -285,7 +285,8 @@ Kotlin app's log is in the history before commit `6dc14ac`.
 
 ## ADR-0013 — Verdicts are made on the phone; only signature updates and Shield DNS leave it
 
-- **Status:** Proposed
+- **Status:** Accepted; ADR-0026 keeps Aegis's data out of cloud backups, which this record's
+  promise needs
 - **Date:** 2026-12-01
 - **Context:** The privacy policy follows Denarii Dolor's (ADR-0008), which sends nothing. A
   scanner needs current signatures, and cloud lookups would send file hashes, app names, or
@@ -349,7 +350,7 @@ Kotlin app's log is in the history before commit `6dc14ac`.
 
 ## ADR-0016 — The Network Shield blocks at DNS only: no certificate, no decryption
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Context:** Inspecting encrypted traffic needs a certificate authority installed on the phone,
   breaks apps that pin certificates, and makes Aegis a prize for attackers. Android ignores
@@ -385,7 +386,7 @@ Kotlin app's log is in the history before commit `6dc14ac`.
 
 ## ADR-0018 — On Android, Aegis asks for "All files access" and the full app list
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Context:** Since Android 11, apps see only their own files unless they hold
   `MANAGE_EXTERNAL_STORAGE` ("All files access"). Google Play permits it for anti-virus apps,
@@ -408,7 +409,7 @@ Kotlin app's log is in the history before commit `6dc14ac`.
 
 ## ADR-0019 — Reports, history, and settings live in an SQLite database opened from Rust
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Context:** Reports are filed by year and month, filtered by kind, and kept so the user can
   look back, which comes to over 400 a year. Denarii Dolor opens SQLite from Rust with `rusqlite`.
@@ -525,3 +526,80 @@ Kotlin app's log is in the history before commit `6dc14ac`.
   - Follow-up: M2.8.
 - **Alternatives considered:** automatic quarantine, which Android doesn't offer for other apps.
 - **Revisit when:** a platform offers apps a reversible quarantine.
+
+## ADR-0025 — The license rewrites "Your data" and adds Apple's minimum terms for App Store copies
+
+- **Status:** Accepted
+- **Date:** 2026-12-01
+- **Context:** ADR-0008 (the license and privacy policy follow Denarii Dolor's) lists the changes
+  Aegis's `LICENSE` makes to Denarii Dolor's: the product name, the App Store beside Google Play,
+  and a section on the limits of detection. Drafting the license in M0.2 found two more that the
+  list doesn't cover:
+  - Denarii Dolor's Section 5, "Your data", says the app keeps what the user enters only on the
+    device, in encrypted form, and transmits nothing. It also names a PIN, a security answer, and
+    a wipe function. None of that holds for Aegis. Aegis downloads signature bundles and forwards
+    DNS lookups while the Network Shield is on (ADR-0013), doesn't encrypt its own database
+    (ADR-0019), and has no PIN.
+  - Apple's "Instructions for Minimum Terms of Developer's End-User License Agreement" (checked
+    2026-12-01) lists 10 terms that a custom license agreement must contain. Among them: the
+    agreement is between the developer and the user, not Apple; Apple refunds the price when the
+    app fails a warranty and has no other warranty duty; and Apple is a third-party beneficiary
+    that can enforce the agreement. Denarii Dolor ships only on Google Play, and its license has
+    none of them. Without a custom agreement, Apple's standard one applies to App Store copies.
+- **Decision** (the owner chose the first of two options for each on 2026-12-01):
+  - Section 5 keeps its shape but says what Aegis does: what it reads and keeps stays on the
+    device, except the signature downloads and forwarded DNS lookups that the privacy policy
+    describes; Aegis backs up nothing and keeps its data out of cloud backups (ADR-0026); and
+    exported reports aren't encrypted.
+  - A new last section applies only to copies obtained from Apple's App Store and states Apple's
+    minimum terms, so one `LICENSE` covers both stores.
+- **Consequences:**
+  - Good: the license says nothing untrue about Aegis's data, and one agreement serves both
+    stores, as ADR-0008 intends.
+  - Bad: two more differences from Denarii Dolor's text for the owner to review. Apple's term
+    "Developer Name and Address" needs a postal address, which the draft leaves as a placeholder.
+  - Follow-up: M0.2 drafts both changes. M8.3 adds the address and the effective date. M9.3
+    pastes the license into App Store Connect's license agreement field.
+- **Alternatives considered:** removing Section 5 and leaving data to `PRIVACY.md` alone; leaving
+  App Store Connect's license field empty, so Apple's standard agreement applies on the App Store
+  and the two stores have different terms.
+- **Revisit when:** Apple changes its minimum terms, or Denarii Dolor's license changes
+  (ADR-0008).
+
+## ADR-0026 — Aegis keeps its data out of cloud backups and device-to-device transfers
+
+- **Status:** Accepted
+- **Date:** 2026-12-01
+- **Context:** ADR-0013 says no report leaves the phone, but both platforms copy app data off the
+  phone by default:
+  - Android's Auto Backup copies an app's data to the user's Google Drive, up to 25 MB, for every
+    app that targets Android 6 or later and doesn't opt out. Device-to-device transfer copies it
+    to a new phone. For apps that target Android 12 or later, `android:allowBackup="false"` stops
+    the cloud backup but not the transfer, which `dataExtractionRules` controls.
+  - iOS includes an app's container and its App Group containers in iCloud Backup and computer
+    backups. It leaves out only the `Caches` and `tmp` folders and the files marked excluded with
+    `isExcludedFromBackup`.
+
+  Reports hold file paths, app names, and the Network Shield's blocked names (ADR-0019), so a
+  backup would store them on Google's or Apple's servers. Denarii Dolor turns off backup and
+  transfer for all of its data, and `.claude/rules/android.md` asks for the backup rules to be
+  decided on purpose.
+- **Decision** (the owner chose the first of two options on 2026-12-01):
+  - Android: the manifest sets `android:allowBackup="false"`, which covers Android 11, and
+    `android:dataExtractionRules` with rules that exclude every domain from both cloud backup and
+    device transfer, which cover Android 12 and later.
+  - iOS: the app marks the folders that hold its database, settings, and downloaded bundles, in
+    its own container and in the App Group container, as excluded from backup.
+- **Consequences:**
+  - Good: reports, settings, and the Shield's log never reach Google's or Apple's servers through
+    a backup, so ADR-0013 holds, and `PRIVACY.md` can say so.
+  - Bad: a user who replaces or resets their phone loses their reports, keep lists, and settings,
+    unless they exported the reports first. A phone restored from a backup starts with no report
+    history.
+  - Follow-up: M2.7 sets the Android manifest's rules and the iOS exclusion when it creates the
+    database. M5.4 marks the App Group container's files. `docs/specs/android.md` and
+    `docs/specs/ios.md` state the rule.
+- **Alternatives considered:** allowing backups, so reports follow the user to a new phone, which
+  stores them on Google's or Apple's servers against ADR-0013; an encrypted backup file that the
+  user exports and restores, as Denarii Dolor has, which adds a file format and a passphrase flow.
+- **Revisit when:** users ask to carry their reports to a new phone.

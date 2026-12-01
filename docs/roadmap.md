@@ -51,6 +51,19 @@ reference phones, and the two spikes whose answers the build depends on.
     `grep -n '^- \*\*.*\[FILL IN' .claude/rules/*.md` (expect no output)
 
 - [ ] **M0.2 — legal: draft the license and privacy policy from Denarii Dolor's**
+  - Note: 2026-12-01: the owner accepted ADR-0013, ADR-0016, ADR-0018, and ADR-0019, which the
+    privacy policy describes. Drafting found three more changes the owner chose: ADR-0025 rewrites
+    the license's "Your data" section and adds Apple's minimum terms for App Store copies, and
+    ADR-0026 keeps Aegis's data out of cloud backups, which the policy and Section 5 now state.
+    The **Accept** line's "the changes ADR-0008 lists" now covers ADR-0025's too.
+  - Note: 2026-12-01: the sources are Denarii Dolor's `LICENSE` v1.0 (commit `a964f3a`) and its
+    `PRIVACY.md` effective November 20, 2026 (commit `f0c1c64`), the newest version, which adds a
+    "Rating, sharing and feedback" section. The website at jabbott.dev still shows the version
+    effective October 4, 2026.
+  - Note: 2026-12-01: the policy keeps Denarii Dolor's style: one paragraph per line, so a diff
+    against it stays readable, and no comma before the "and" or "or" of a short list.
+  - ⏳ needs the owner: review each change in `LICENSE` and `PRIVACY.md` from Denarii Dolor's
+    texts, and record the review in a dated `Note:` here.
   - Depends: M0.1
   - Do:
     - Copy Denarii Dolor's `LICENSE` (version 1.0) to `LICENSE`, and change only what ADR-0008
@@ -239,6 +252,7 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
 
 - [ ] **M2.2 — intel: the bundle format, its verification, and a bundle shipped in the app**
   - Depends: M0.5, M2.1
+  - Note (from M0.2): 2026-12-01: the owner accepted ADR-0013; ADR-0014 stays `Proposed`.
   - Decide first: approve `ed25519-dalek` in the register; accept ADR-0013 and ADR-0014; where
     the root key is kept offline (`docs/05-release.md`).
   - Do:
@@ -287,6 +301,7 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
     (expect no crash)
 
 - [ ] **M2.5 — android: the installed-app list and the "All files access" flow**
+  - Note (from M0.2): 2026-12-01: the owner accepted ADR-0018.
   - Depends: M1.4, M2.1
   - Decide first: accept ADR-0018 ("All files access" and the full app list).
   - Do:
@@ -314,6 +329,10 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
     API 37 emulators (expect pass)
 
 - [ ] **M2.7 — store: the report database, filed by year and month**
+  - Note (from M0.2): 2026-12-01: the owner accepted ADR-0019. ADR-0026 (Aegis keeps its data out
+    of cloud backups and device-to-device transfers) applies when this task creates the database:
+    set the Android manifest's backup rules, and mark the iOS folders excluded from backup, as
+    `docs/specs/android.md` and `docs/specs/ios.md`, "Backups", describe.
   - Depends: M2.1
   - Decide first: approve `rusqlite` with SQLite bundled in the register; accept ADR-0019.
   - Do:
@@ -400,6 +419,8 @@ with signatures updated before each scheduled scan.
     seven real nights on the reference Android phone (expect seven reports, Monday's full)
 
 - [ ] **M3.3 — intel: signature updates**
+  - Note (from M0.2): 2026-12-01: on iOS, mark the folder of downloaded bundles excluded from
+    backup (ADR-0026: Aegis keeps its data out of cloud backups; `docs/specs/ios.md`, "Backups").
   - Depends: M3.2
   - Decide first: which side downloads, Dart or Kotlin, given M0.4's choice; the host from M0.5.
   - Do:
@@ -538,6 +559,8 @@ level, on both platforms.
     emulators (expect pass)
 
 - [ ] **M5.4 — ios: the ShieldTunnel extension**
+  - Note (from M0.2): 2026-12-01: mark the App Group container's blocklist and log excluded from
+    backup (ADR-0026: Aegis keeps its data out of cloud backups; `docs/specs/ios.md`, "Backups").
   - Depends: M5.2
   - Do:
     - Build `docs/specs/ios.md`, "The ShieldTunnel extension".
@@ -714,6 +737,13 @@ once, the user can rate and share it, and the legal documents are in the app.
     reference Android phone (expect the store page and the share sheet)
 
 - [ ] **M8.3 — legal: the license, privacy policy, and notices in the app**
+  - Note (from M0.2): 2026-12-01: the drafts leave these for this task: the postal address in
+    `LICENSE` Section 15.8, which Apple's minimum terms require (ADR-0025); the effective date of
+    both; the bundle host that M0.5 picks and the resolver that M5.1 picks, both of which
+    `PRIVACY.md` should name; and whether M6.3 uses the camera. Check every statement in both
+    against the built app on both platforms. Both drafts avoid the words "virus" and "malware",
+    because the iOS widget test in `docs/specs/app.md`, "Tests", fails on them in any text the
+    app shows.
   - Depends: M0.2, M8.2
   - Do:
     - Bring `LICENSE` and `PRIVACY.md` up to date with what the app does, remove their draft marks,
@@ -756,6 +786,8 @@ documents in the app.
 - [ ] **M9.3 — release: App Store privacy details, review notes, and TestFlight**
   - Note: 2026-12-01: the user's choice: this task adds the App Store ID to the iOS **Rate** and
     **Share** links, which M8.2 leaves waiting for it.
+  - Note (from M0.2): 2026-12-01: paste `LICENSE` into App Store Connect's license agreement
+    field, so its App Store section applies instead of Apple's standard agreement (ADR-0025).
   - Depends: M9.1
   - Do:
     - Fill in the App Store privacy details from `PRIVACY.md`, and write review notes that explain

@@ -1,0 +1,302 @@
+DRAFT: NOT IN EFFECT. This agreement is a draft. It grants no license, and it
+takes effect only when the Software is first released, when this notice is
+removed and an effective date is set.
+
+AEGIS
+PERPETUAL END-USER LICENSE AGREEMENT
+
+Version 1.0, draft
+
+Copyright (c) 2026 Joseph Anthony Abbott III. All rights reserved.
+
+This Perpetual End-User License Agreement (the "Agreement") is a legal
+agreement between you, the individual or entity that obtains a license to the
+Software ("you"), and Joseph Anthony Abbott III (the "Licensor"). It governs
+your use of the Aegis application, including its executable code, any
+updates the Licensor provides to you, and its documentation (together, the
+"Software").
+
+BY INSTALLING, COPYING OR USING THE SOFTWARE, YOU AGREE TO THIS AGREEMENT. IF
+YOU DO NOT AGREE, DO NOT INSTALL OR USE THE SOFTWARE.
+
+
+1. LICENSE GRANT
+
+1.1 Subject to your payment of the applicable license fee and your compliance
+    with this Agreement, the Licensor grants you a perpetual, worldwide,
+    non-exclusive, non-transferable and non-sublicensable license to install
+    and use the Software, in executable form only, on devices that you own or
+    control, for your own personal or internal business purposes.
+
+1.2 "Perpetual" means that the license has no expiration date. It ends only if
+    it is terminated under Section 10.
+
+1.3 The license covers the version of the Software you licensed and any
+    updates the Licensor chooses to provide to you, unless an update comes
+    with different terms. The Licensor is not obligated to provide updates,
+    support or maintenance.
+
+1.4 If you obtained the Software through an app store or another distribution
+    platform, you must also follow that platform's usage rules. Where those
+    rules conflict with this Agreement, they govern to the extent of the
+    conflict, and only for the Software as obtained from that platform. If you
+    obtained the Software from Apple's App Store, Section 15 also applies.
+
+
+2. RESTRICTIONS
+
+Except as expressly permitted by this Agreement or by applicable law that
+cannot be waived, you may not:
+
+  (a) copy the Software, except for the copies made automatically when you
+      install or run it on your devices;
+  (b) modify, translate or adapt the Software, or create derivative works
+      based on it;
+  (c) reverse engineer, decompile or disassemble the Software, or otherwise
+      attempt to derive its source code;
+  (d) sell, resell, rent, lease, lend, sublicense, distribute, publish or
+      otherwise make the Software available to any third party, including as
+      a hosted or shared service;
+  (e) remove, alter or obscure any copyright, trademark or other proprietary
+      notice in the Software;
+  (f) circumvent, disable or interfere with any security, licensing or
+      encryption feature of the Software; or
+  (g) use the Software in violation of any applicable law.
+
+
+3. OWNERSHIP
+
+3.1 The Software is licensed, not sold. The Licensor and the Licensor's
+    licensors keep all right, title and interest in and to the Software and
+    all copies of it, including all copyrights, trademarks and other
+    intellectual property rights.
+
+3.2 This Agreement grants you no rights to the Software's source code, and no
+    rights to the Licensor's names, logos or trademarks.
+
+3.3 All rights not expressly granted in this Agreement are reserved by the
+    Licensor.
+
+
+4. THIRD-PARTY COMPONENTS
+
+The Software includes open-source components that are licensed to you under
+their own licenses. They are listed in the THIRD_PARTY_NOTICES file that
+accompanies the Software. Those licenses govern your use of those components,
+and nothing in this Agreement limits the rights they grant you.
+
+
+5. YOUR DATA
+
+5.1 The Software keeps what it reads from your device, what you enter, and the
+    reports it creates only on your device, and does not transmit them to the
+    Licensor or anyone else. It connects to the internet only to download
+    signature updates and, while you have its Network Shield turned on, to
+    forward the DNS lookups that it does not block, as the privacy policy
+    published with the Software describes. The Licensor does not collect,
+    access or store your data.
+
+5.2 You are responsible for your data. The Software does not back up your
+    data, and it keeps its data out of your device's backups. If you lose,
+    reset or replace your device, or delete the Software or its data, neither
+    you nor the Licensor can recover your reports or settings.
+
+5.3 Reports you export from the Software are not encrypted. You are
+    responsible for protecting them.
+
+
+6. LIMITS OF DETECTION
+
+6.1 The Software checks your device, apps, files, links and messages, as far
+    as your device's operating system allows, against the signatures, rules
+    and lists it has at the time of the check. It cannot detect every threat.
+    It may miss a threat that is new, that its signatures do not yet
+    describe, or that is stored where the operating system does not let it
+    look. It may also report something harmless as a threat.
+
+6.2 What the Software can check depends on your device's operating system. On
+    iOS, the Software does not scan your device's files or apps.
+
+6.3 A result from the Software, including a result that finds nothing, is not
+    a guarantee that your device, data, accounts or communications are safe.
+    The Software does not replace keeping your device and apps up to date,
+    installing apps only from sources you trust, or advice from a qualified
+    security professional.
+
+6.4 You decide what to do about each result, such as whether to remove a file
+    or an app, and you are responsible for that decision.
+
+
+7. DISCLAIMER OF WARRANTIES
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED
+"AS IS" AND "AS AVAILABLE", WITH ALL FAULTS AND WITHOUT WARRANTY OF ANY KIND.
+THE LICENSOR DISCLAIMS ALL WARRANTIES, WHETHER EXPRESS, IMPLIED OR STATUTORY,
+INCLUDING ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE, TITLE, NON-INFRINGEMENT AND ACCURACY, AND ANY WARRANTY THAT THE
+SOFTWARE WILL BE UNINTERRUPTED, ERROR-FREE OR FREE OF DATA LOSS.
+
+
+8. LIMITATION OF LIABILITY
+
+8.1 TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR WILL NOT BE
+    LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY OR
+    PUNITIVE DAMAGES, OR FOR ANY LOSS OF DATA, PROFITS, REVENUE OR SAVINGS,
+    ARISING OUT OF OR RELATING TO THE SOFTWARE OR THIS AGREEMENT, EVEN IF THE
+    LICENSOR HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+8.2 TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR'S TOTAL
+    LIABILITY ARISING OUT OF OR RELATING TO THE SOFTWARE OR THIS AGREEMENT WILL
+    NOT EXCEED THE AMOUNT YOU PAID FOR YOUR LICENSE TO THE SOFTWARE.
+
+8.3 Some jurisdictions do not allow the exclusion of certain warranties or the
+    limitation of certain damages, so some of the exclusions and limitations
+    above may not apply to you.
+
+
+9. CONSUMER RIGHTS
+
+Nothing in this Agreement limits any rights you have under consumer protection
+laws that cannot be waived or limited by contract.
+
+
+10. TERMINATION
+
+10.1 Your license terminates automatically, without notice, if you breach
+     Section 2. If you materially breach any other part of this Agreement, the
+     Licensor may terminate your license by notice to you if you do not cure
+     the breach within 30 days after receiving that notice.
+
+10.2 When your license terminates, you must stop using the Software and delete
+     all copies of it in your possession or control.
+
+10.3 Sections 2 through 9 and 11 through 15 survive termination. Termination
+     does not entitle you to a refund, except where applicable law or the
+     refund policy of the platform you obtained the Software from requires
+     one.
+
+
+11. EXPORT AND SANCTIONS
+
+The Software contains encryption. You may not export, re-export or transfer
+the Software except in compliance with the export control and sanctions laws
+of the United States and of the jurisdiction in which you obtained it. You
+represent that you are not located in a country, and are not named on a list,
+that prohibits you from receiving the Software under those laws.
+
+
+12. U.S. GOVERNMENT END USERS
+
+The Software and its documentation are "commercial computer software" and
+"commercial computer software documentation" as those terms are used in
+48 C.F.R. 12.212 and 48 C.F.R. 227.7202. Consistent with 48 C.F.R. 12.212 and
+48 C.F.R. 227.7202-1 through 227.7202-4, U.S. Government end users acquire the
+Software with only the rights granted to all other end users under this
+Agreement.
+
+
+13. GOVERNING LAW AND VENUE
+
+This Agreement is governed by the laws of the State of Arizona, United States
+of America, without regard to its conflict-of-laws rules. The United Nations
+Convention on Contracts for the International Sale of Goods does not apply.
+The state and federal courts located in Maricopa County, Arizona, have
+exclusive jurisdiction over any dispute arising out of or relating to this
+Agreement or the Software, and you and the Licensor consent to their personal
+jurisdiction. The Licensor may nonetheless seek injunctive or other equitable
+relief in any court of competent jurisdiction to protect the Licensor's
+intellectual property rights.
+
+
+14. GENERAL
+
+14.1 Entire agreement. This Agreement is the entire agreement between you and
+     the Licensor regarding the Software, and it supersedes any prior or
+     contemporaneous understanding regarding its subject matter.
+
+14.2 Severability. If any provision of this Agreement is held unenforceable,
+     it will be enforced to the maximum extent permissible, and the remaining
+     provisions will remain in full force and effect.
+
+14.3 No waiver. A failure or delay by the Licensor in enforcing any provision
+     of this Agreement is not a waiver of that provision or of the right to
+     enforce it later.
+
+14.4 Assignment. You may not assign or transfer this Agreement or your license,
+     whether by operation of law or otherwise, without the Licensor's prior
+     written consent, and any attempt to do so is void. The Licensor may
+     assign or transfer this Agreement, including in connection with a sale
+     or transfer of the Software or of the Licensor's rights in it.
+
+14.5 Future versions. The Licensor may offer future versions of the Software
+     under different terms. The terms you accepted continue to govern the
+     version you licensed.
+
+14.6 Contact. Questions about this Agreement may be sent to the Licensor using
+     the contact details published with the Software's distribution listing.
+
+
+15. SOFTWARE OBTAINED FROM APPLE'S APP STORE
+
+This Section applies only if you obtained the Software from Apple's App Store.
+Where it conflicts with another part of this Agreement, this Section governs.
+
+15.1 Acknowledgement. This Agreement is between you and the Licensor only, and
+     not with Apple Inc. ("Apple"). The Licensor, not Apple, is solely
+     responsible for the Software and its content.
+
+15.2 Scope of license. The license in Section 1 is limited to a
+     non-transferable license to use the Software on Apple-branded products
+     that you own or control, as permitted by the Usage Rules in the Apple
+     Media Services Terms and Conditions, except that the Software may be
+     accessed and used by other accounts associated with you through Family
+     Sharing or volume purchasing.
+
+15.3 Maintenance and support. The Licensor, not Apple, is solely responsible
+     for any maintenance and support of the Software, to the extent that
+     Section 1.3 or applicable law requires any. Apple has no obligation
+     whatsoever to provide maintenance or support services for the Software.
+
+15.4 Warranty. The Licensor, not Apple, is solely responsible for any product
+     warranty, whether express or implied by law, to the extent it is not
+     effectively disclaimed under Section 7. If the Software fails to conform
+     to any applicable warranty, you may notify Apple, and Apple will refund
+     the purchase price of the Software to you. To the maximum extent
+     permitted by applicable law, Apple has no other warranty obligation
+     whatsoever with respect to the Software. Any other claims, losses,
+     liabilities, damages, costs or expenses attributable to a failure to
+     conform to a warranty are the Licensor's responsibility, subject to
+     Sections 7 and 8.
+
+15.5 Product claims. The Licensor, not Apple, is responsible for addressing any
+     claim by you or any third party relating to the Software or your
+     possession and use of it, including: (a) product liability claims; (b) any
+     claim that the Software fails to conform to any applicable legal or
+     regulatory requirement; and (c) claims arising under consumer protection,
+     privacy or similar legislation. Sections 7 and 8 limit the Licensor's
+     liability to you only to the extent applicable law permits.
+
+15.6 Intellectual property. If a third party claims that the Software, or your
+     possession and use of it, infringes that third party's intellectual
+     property rights, the Licensor, not Apple, is solely responsible for the
+     investigation, defense, settlement and discharge of that claim.
+
+15.7 Legal compliance. You represent and warrant that (a) you are not located
+     in a country that is subject to a U.S. Government embargo, or that the
+     U.S. Government has designated as a "terrorist supporting" country; and
+     (b) you are not listed on any U.S. Government list of prohibited or
+     restricted parties.
+
+15.8 Developer name and address. Questions, complaints and claims about the
+     Software may be sent to the Licensor: Joseph Anthony Abbott III,
+     [POSTAL ADDRESS: ADDED BEFORE RELEASE], jabbottpublicsupport@gmail.com.
+
+15.9 Third-party terms. When you use the Software, you must comply with any
+     third-party agreement that applies to that use, such as the terms of your
+     wireless data service.
+
+15.10 Third-party beneficiary. You and the Licensor acknowledge and agree that
+      Apple and Apple's subsidiaries are third-party beneficiaries of this
+      Agreement, and that, once you accept this Agreement, Apple will have the
+      right (and will be deemed to have accepted the right) to enforce this
+      Agreement against you as a third-party beneficiary.

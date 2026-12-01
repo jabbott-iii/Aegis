@@ -34,7 +34,8 @@ and Aegis removes nothing without your confirmation. The look comes from
 ## Status
 
 **M0 (the plan) is in progress.** The plan, decisions, and design documents are written (M0.1).
-No app code exists yet: M1.1 creates the Flutter project. The earlier Kotlin app was removed for
+Drafts of the license and privacy policy wait for the owner's review (M0.2). No app code exists
+yet: M1.1 creates the Flutter project. The earlier Kotlin app was removed for
 this new start on 2026-12-01; its history is before commit `6dc14ac`.
 [`docs/roadmap.md`](docs/roadmap.md) lists every milestone and task.
 
@@ -87,5 +88,6 @@ security issues privately, as [`SECURITY.md`](SECURITY.md) describes.
 
 ## License
 
-Aegis will be a paid app under a license agreement adapted from Denarii Dolor's (ADR-0008). M0.2
-drafts the `LICENSE` file; until then, no license has been granted.
+Aegis will be a paid app under a license agreement adapted from Denarii Dolor's (ADR-0008).
+[`LICENSE`](LICENSE) and [`PRIVACY.md`](PRIVACY.md) are drafts, and the license grants nothing
+until M8.3 finalizes it for the first release.

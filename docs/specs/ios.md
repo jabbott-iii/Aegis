@@ -18,6 +18,7 @@ These records shaped it:
 - ADR-0016: the Network Shield blocks at DNS only, with no certificate and no decryption.
 - ADR-0021: scheduling uses BGTaskScheduler on iOS.
 - ADR-0005: Android and iOS ship together, and iOS builds run on macOS CI.
+- ADR-0026: Aegis keeps its data out of cloud backups and device-to-device transfers.
 
 The bundle identifier is `dev.jabbott.aegis`, for iOS 15 and later (ADR-0012).
 
@@ -173,6 +174,19 @@ decide, never a language model or a score alone).
   sends, laying out text with attributed strings. The page size and margins match the Android
   renderer (M2.10). On iOS, exports are of device-check reports.
 
+## Backups
+
+Aegis's data never leaves the phone in a backup (ADR-0026). iOS includes an app's container and
+its App Group containers in iCloud Backup and computer backups, except the `Caches` and `tmp`
+folders and anything marked excluded. So Swift sets `URLResourceValues.isExcludedFromBackup` on
+each folder that holds Aegis's data:
+
+- the store's folder, with the database (M2.7);
+- the folder of downloaded signature bundles (M3.3);
+- the App Group container's blocklist and the `ShieldTunnel` log (M5.4).
+
+Export copies go to the `Caches` folder, which iOS never backs up.
+
 ## Invariants
 
 1. No screen, string, store listing, or review note of the iOS app claims to scan for viruses or
@@ -187,6 +201,7 @@ decide, never a language model or a score alone).
 6. `MessageFilter` declares no network URL, sends nothing anywhere, and stores no message.
 7. Only the main app writes the blocklist in the App Group container. `ShieldTunnel` writes only
    its blocked-lookup log there, and `MessageFilter` writes nothing.
+8. Every folder that holds Aegis's data is excluded from backup.
 
 ## Tests
 
@@ -203,6 +218,7 @@ by manual checks on an iPhone where a task's `Verify` says so.
 | 5 | The extension's memory measured on the reference iPhone | M5.4, M9.4 |
 | 6 | A check of the extension's `Info.plist` in CI, and `RunnerTests` of the query handler with fixture messages; a real SMS from an unknown number is a manual check | M6.5 |
 | 7 | Code review, and a `RunnerTests` test that both extensions open the blocklist read-only and that `ShieldTunnel` writes only its log | M5.4, M6.5 |
+| 8 | A `RunnerTests` test that reads back `isExcludedFromBackup` on each folder in "Backups" | M2.7, M3.3, M5.4 |
 | Device facts | A `RunnerTests` test on the Simulator, where no passcode is set | M4.3 |
 | PDF | A `RunnerTests` test that renders a fixture document and checks that the file starts with `%PDF-` and has the expected page count | M2.10 |
 | Review, Rate, Share | Manual checks on the reference iPhone, written in the task's `Verify` | M8.2 |

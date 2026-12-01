@@ -8,8 +8,9 @@ makes every verdict on the phone. On iOS it makes no malware-scanning claim (ADR
 
 ## Status
 
-M0 is in progress: the plan is written (M0.1), and no app code exists yet. The next tasks are
-M0.2 to M0.5, then M1.1, which creates the Flutter project. `docs/roadmap.md` has every task and
+M0 is in progress: the plan is written (M0.1), drafts of the license and privacy policy wait for
+the owner's review (M0.2), and no app code exists yet. The next tasks are M0.2's review, M0.3 to
+M0.5, then M1.1, which creates the Flutter project. `docs/roadmap.md` has every task and
 its state.
 
 ## Read before working
@@ -22,7 +23,7 @@ its state.
 | Android or iOS behavior, or anything one platform can't do | `docs/03-platforms.md` |
 | Tests, CI, fixtures, or detection quality | `docs/04-quality.md` and `.claude/rules/testing.md` |
 | Builds, signing, versions, or signature-bundle releases | `docs/05-release.md` |
-| Permissions, entitlements, toggles, or data that leaves the phone | `docs/permissions.md`, `docs/threat-model.md`, and `PRIVACY.md` once M0.2 writes it |
+| Permissions, entitlements, toggles, or data that leaves the phone | `docs/permissions.md`, `docs/threat-model.md`, and `PRIVACY.md` (a draft until M8.3) |
 | `rust/crates/<name>/` | `docs/specs/<name>.md`, for `core`, `scan`, `apk`, `intel`, `content`, `audit`, `shield`, `store`, and `bridge` |
 | `lib/` | `docs/specs/app.md` and `docs/specs/bridge.md` |
 | `android/` | `docs/specs/android.md` |
