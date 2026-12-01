@@ -1,0 +1,4 @@
+# GitHub requests a review from the owners of each changed path. The last matching
+# pattern wins, so the catch-all comes first. A review is only requested, not required,
+# until a branch rule turns on "Require review from Code Owners".
+*    @jabbott-iii

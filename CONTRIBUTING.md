@@ -66,9 +66,10 @@ commands** in `.claude/rules/flutter.md` and `.claude/rules/rust.md`:
 | `cargo test --workspace --locked`, from `rust/` | Rust tests |
 | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`, from `rust/` | Rust docs |
 
-M1.3 adds CI, which runs the same checks, builds and tests iOS on macOS, checks that generated code
-is current, measures coverage with `tool/coverage.sh`, and runs CodeQL
-([`docs/04-quality.md`](docs/04-quality.md)).
+CodeQL, GitHub's code scanner, checks the workflows in `.github/workflows/` on every push and pull
+request to `main`. M1.3 adds CI, which runs the same checks, builds and tests iOS on macOS, checks
+that generated code is current, and measures coverage with `tool/coverage.sh`. M1.3 also adds
+Kotlin, Swift, and Rust to CodeQL ([`docs/04-quality.md`](docs/04-quality.md)).
 
 ## Documentation
 
@@ -83,7 +84,7 @@ Update the documents in the same change as the work:
 | Adds or changes a permission, entitlement, or toggle | `docs/permissions.md`, `PRIVACY.md`, and `docs/threat-model.md` if a review trigger applies |
 | Stores, keeps, or sends data differently | `PRIVACY.md` and `docs/threat-model.md` |
 | Changes what a platform can do, or a toolchain | `docs/03-platforms.md` |
-| Changes tests, CI, or the checks | `docs/04-quality.md`, and this file's "Commands" |
+| Changes tests, CI, or the checks | `docs/04-quality.md`, this file's "Commands", and the checklist in `.github/pull_request_template.md` |
 | Changes signing, versions, or bundle releases | `docs/05-release.md` |
 | Adds a command, module, rule, or document | "Read before working" in `AGENTS.md` |
 | Changes what a diagram shows | Redraw it with `/draw-diagrams` |
@@ -94,17 +95,28 @@ Tick a roadmap task only when its `Accept` lines are met and its `Verify` comman
 
 - **Commit messages** follow `.claude/rules/commits.md`: Conventional Commits with the task area as
   the scope, and the task ID at the end, such as `feat(scan): match file hashes against the bundle
-  (M2.3)`. No attribution lines.
+  (M2.3)`. No attribution lines. Their text, like every document's, follows
+  `.claude/rules/writing.md`.
 - **Branches:** `feat/<area>-<short>`, `fix/<area>-<short>`, `docs/<short>`, and
   `spike/<task>-<short>`.
 - **Pull requests** name the task, list the checks run with their results and the ones not run,
-  and note any change to permissions, data, or claims in the app's text.
+  and note any change to permissions, data, or claims in the app's text. The template in
+  [`.github/pull_request_template.md`](.github/pull_request_template.md) asks for each of these.
+- **Review:** [`.github/CODEOWNERS`](.github/CODEOWNERS) requests a review from the owner on every
+  pull request.
 
 ## Coding agents
 
 Agents follow [`AGENTS.md`](AGENTS.md); Claude Code also loads [`CLAUDE.md`](CLAUDE.md), the rules
 in `.claude/rules/`, and the skills in `.claude/skills/`, and Codex finds the same skills in
 `.agents/skills/`. Agents never commit, push, or tag: the owner reviews and commits their work.
+
+## Report a problem
+
+Open an issue with the [issue form](https://github.com/jabbott-iii/Aegis/issues/new/choose) for a
+bug, a false positive, a missed detection, a proposal, or a question. Describe a missed sample by
+its SHA-256 hash, and remove file names, domains, and anything else private from logs before you
+paste them.
 
 ## Security issues
 

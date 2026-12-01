@@ -33,6 +33,9 @@ reference phones, and the two spikes whose answers the build depends on.
   - Note: 2026-12-01: `README.md` and `CONTRIBUTING.md` were rewritten for the new start.
     `SECURITY.md` and the templates in `.github/` still describe the Kotlin app; `/fix-doc-drift`
     and `/set-up-github` can update them.
+  - Note: 2026-12-01: `/set-up-github` rewrote `SECURITY.md`, the issue form, and the pull
+    request template for the new start, and added `.github/CODEOWNERS`, which names the owner for
+    every path.
   - Depends: none
   - Do:
     - Write the core documents, `threat-model.md`, `permissions.md`, the decision log, a spec for

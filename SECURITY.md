@@ -1,120 +1,82 @@
 # Security Policy
 
-Aegis is a security product, so vulnerabilities in it can directly harm
-users. Reports are welcome.
+Aegis is a security app, so a vulnerability in it can harm every phone that runs it. Reports of
+vulnerabilities are welcome, and this page says how to send one privately.
 
 ## Supported versions
 
-Aegis is in Phase 0 and has no releases. Until the first release, only
-`main` is supported.
+Aegis has no release yet. Until the first release, only the `main` branch gets security fixes.
 
-| Version | Supported |
+| Version | Gets security fixes |
 | :- | :- |
-| `main` | :white_check_mark: |
+| `main` | Yes |
 | Releases | None yet |
 
-## Reporting a vulnerability
+## Report a vulnerability
 
-Report vulnerabilities privately, through GitHub's private vulnerability
-reporting:
+Report a vulnerability privately, through GitHub's private vulnerability reporting:
 
-1. On the repository's **Security** tab, select **Report a
-   vulnerability**, or go to
-   <https://github.com/jabbott-iii/Aegis/security/advisories/new>. This
-   opens a private advisory.
-2. Fill in the form.
+1. Open the repository's **Security and quality** tab, and select **Report a vulnerability**. The
+   form is also at <https://github.com/jabbott-iii/Aegis/security/advisories/new>.
+2. Fill in the form. Only you and the maintainers can see it.
 
-> **Owner action needed:** enable **Private vulnerability reporting** in the
-> GitHub repository settings (*Settings › Code security*) so that this
-> reporting link works, and confirm the response targets in "What to
-> expect".
-
-Don't open a public issue for a security problem.
+Never report a vulnerability in a public issue, discussion, or pull request: the details would be
+public before a fix exists.
 
 Include:
 
-- the affected version or commit;
-- the device and its Android version;
-- the steps to reproduce it;
-- the impact you observed.
+- the commit or version you tested;
+- the platform (Android or iOS), the device, and its OS version;
+- the steps or the proof of concept that shows the problem;
+- its impact: what an attacker gains, and what they need first;
+- how to reach you, if not through the form.
 
-Please don't:
+Please:
 
-- send live malware samples by email or attach them to issues;
-- test against other people's devices or accounts.
+- test only on your own devices, accounts, and data, never on someone else's;
+- never send or attach a live malware sample. Describe it by its SHA-256 hash instead.
 
-## What to expect
+## What happens next
 
-These response targets are proposed; the owner has yet to confirm them.
-
-| Stage | Target |
-| :- | :- |
-| Acknowledge the report | Within 7 days |
-| Initial assessment | Within 14 days |
-| Fix for critical issues (for example, a signature-verification bypass) | As soon as possible, with an out-of-band release |
+The maintainers keep you informed while they look into the report and fix it, and credit you for
+the finding if you want to be credited. This policy sets no response deadlines.
 
 ## Scope
 
 In scope:
 
-- The Aegis Android app (all modules), including its native code: the
-  Rust libraries that ADR-0008 plans, and how the app loads them.
-- The threat-intel bundle format, signature verification, and the update
-  client.
-- `tools/intel-pipeline` and the CI workflows that build and sign bundles.
-- Bypasses of documented protections: for example, a crafted APK that
-  crashes or evades the scanner because of a parser bug.
+- The Aegis app on Android and iOS: its Dart, Rust, Kotlin, and Swift code in this repository.
+- The signature-bundle format, its signature check, and the client that downloads bundles
+  (ADR-0014: bundles are signed with Ed25519 and verified before they are parsed).
+- The workflows in `.github/` that build and check Aegis.
+- Any way to defeat a documented protection, such as a crafted file, APK, or DNS packet that
+  crashes a parser or slips past a rule because of a bug.
+- Any way to make Aegis send data off the phone beyond signature downloads and the Network
+  Shield's forwarded DNS lookups (ADR-0013: verdicts are made on the phone, and only those two
+  leave it).
 
 Out of scope:
 
-- Limits already documented in
-  [`docs/threat-model.md`](docs/threat-model.md), such as DoH apps
-  bypassing DNS filtering.
-- Vulnerabilities in Android itself or in third-party apps. Report those to
-  their vendors.
-- Missing detection of a specific malware sample. Report it as an ordinary
-  issue (with no sample attached) or through the in-app report.
+- The limits listed in "Residual risks" in [`docs/threat-model.md`](docs/threat-model.md), such
+  as apps that use their own encrypted DNS and so bypass the Network Shield.
+- Vulnerabilities in Android, iOS, other apps, or the packages Aegis depends on. Report those to
+  their vendors or projects, under their own policies.
+- A malware sample that Aegis doesn't detect. That is a missed detection, not a vulnerability:
+  open an ordinary issue with the sample's SHA-256 hash and what it does, and attach no sample.
 
-## How the code is kept safe
+## How Aegis defends itself
 
-In place now:
+[`docs/threat-model.md`](docs/threat-model.md) lists what Aegis protects, the attackers it
+expects, and the control for each threat. The rules that every change follows are in "Rules that
+never bend" in [`AGENTS.md`](AGENTS.md), among them:
 
-- **Encrypted storage:** a SQLCipher database factory whose per-database
-  secrets are wrapped by an Android Keystore key (StrongBox when
-  available). Only `core:security` touches the Keystore and Tink
-  ([`docs/01-architecture.md`](docs/01-architecture.md), "Data model").
-- **Supply chain:** strict Gradle dependency verification on every build, a
-  dependency license allowlist, and a ban on analytics, ads, and attribution
-  SDKs ([`docs/02-dependency-policy.md`](docs/02-dependency-policy.md)).
-- **CI:** CodeQL analysis for Java and Kotlin, and lint checks for TLS,
-  Network Security Config, exported components, WebView, dynamic code
-  loading, and world-readable files promoted to errors
-  ([`docs/04-quality.md`](docs/04-quality.md)). CI and CodeQL pass on
-  GitHub for `main` (2026-11-08; [`README.md`](README.md), "Status").
-- **Workflow hardening:** third-party actions are pinned by commit SHA, the
-  default `GITHUB_TOKEN` permissions are read-only, and workflows triggered
-  by forks never get secrets.
-
-Designed, and built with the phase that needs it:
-
-- **Signed intel:** bundles use two-tier Ed25519 signing, and the signature
-  is verified before any content is parsed. The root key stays offline, and
-  no private key lives in the repository (ADR-0006).
-- **Isolated parsing:** APKs, archives, DEX, DNS packets, QR codes, media,
-  and shared text are parsed with size, depth, and time limits. APK, DEX,
-  and media parsing runs in the `:parser` isolated process, which has no
-  permissions (NFR-SEC-02). Every parser gets a fuzz harness.
-- **Native code (Rust, planned):** Rust is planned only for measured,
-  resource-intensive work (ADR-0008, proposed; NFR-SEC-08). Hostile input
-  is parsed natively only in `:parser`. `unsafe` is confined to the JNI
-  bridge crates, with a safety comment on every block, and every JNI entry
-  catches panics. Aegis's own Rust code does no logging, network I/O, or
-  crypto. Crates are pinned by a committed `Cargo.lock` and checked by
-  cargo-deny and cargo-vet; Rust parsers get fuzz targets, and CodeQL
-  scans Rust once `native/` exists. Native libraries load only from the
-  APK, and intel bundles never carry code
-  ([`docs/06-native-code.md`](docs/06-native-code.md)).
-- **No TLS interception:** Aegis never installs a CA certificate or
-  decrypts traffic (ADR-0002).
-- **Nothing leaves the device** except signed bundle downloads and
-  forwarded DNS (NFR-PRIV-01).
+- Verdicts are made on the phone, in Rust, by fixed rules (ADR-0010: Rust owns detection and data;
+  ADR-0015: no language model or score alone decides a verdict).
+- Every parser of untrusted input is Rust with no `unsafe` code, has size, depth, and time limits
+  in its spec, and has a fuzz target (a test that feeds it a large number of generated inputs).
+- Signature bundles are verified before they are parsed, and no private key is ever kept in the
+  repository (ADR-0014).
+- The Network Shield works at DNS only and never installs a certificate or decrypts traffic
+  (ADR-0016).
+- Every third-party package needs the owner's approval and is pinned to an exact version
+  (ADR-0007: ask before each third-party package, and keep a register).
