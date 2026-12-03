@@ -41,8 +41,10 @@ and the C interface. It uses the answers from M0.4, on Android, and from M5.1.
 The design gives up two things:
 
 - The iOS app protects less than the Android app, and says so (ADR-0002).
-- Every check that needs an iPhone waits on the device that M0.3 picks, because this repository's
-  Linux machine has no Xcode, and macOS CI has only the Simulator (ADR-0005).
+- Every check that needs an iPhone runs on the Developer Device Platform iPhone that M0.3 picks,
+  because this repository's Linux machine has no Xcode, and macOS CI has only the Simulator
+  (ADR-0005; ADR-0027: budgets and real-device checks use documentation, emulators, and Developer
+  Device Platform). A check that can't run there waits on a real iPhone that the owner chooses.
 
 ## What iOS allows
 
@@ -81,8 +83,9 @@ On iOS, the nightly job is a device check (M4.5), following ADR-0003 and ADR-002
    Refresh is off for Aegis, the check can't run on its own. Home says so, and the user can still
    run it by hand.
 
-M4.5 also measures, on the iPhone that M0.3 picks, whether an app-refresh request would start
-closer to 01:00 than a processing request.
+M4.5 also measures, on a real iPhone over several nights, whether an app-refresh request would
+start closer to 01:00 than a processing request. A Developer Device Platform run lasts at most
+1 h, so the owner decides where this runs when M4.5 starts (ADR-0027).
 
 ## The ShieldTunnel extension
 
@@ -117,7 +120,8 @@ The Network Shield on iOS (M5.4, after the spike in M5.1) will run in `ShieldTun
 M5.4 decides whether the Shield reconnects on its own after a restart through on-demand rules,
 and the toggle's **Risks** text says what it chose. The spike in M5.1 confirms whether the
 Simulator can run a packet-tunnel provider. If it can't, every check of the running tunnel needs
-an iPhone.
+an iPhone: the Developer Device Platform iPhone if M1.6 finds that the app keeps its entitlement
+and app group there, or else a real iPhone that the owner chooses (ADR-0027).
 
 ## The MessageFilter extension
 
@@ -139,7 +143,7 @@ query handler.
    "Toggles") gives the steps instead of a switch. M6.5 confirms whether the app can tell that
    the filter is on. If it can't, the row says that iOS Settings shows it.
 6. **Time:** iOS expects a quick answer, so the rules must run within the time M6.5 measures on
-   the iPhone that M0.3 picks.
+   the Developer Device Platform iPhone, by calling the query handler from `RunnerTests`.
 
 ## Device facts
 
@@ -215,10 +219,10 @@ by manual checks on an iPhone where a task's `Verify` says so.
 | 2 | Code review of each channel and extension, plus Rust's own tests of every rule Swift calls | M4.3, M5.4, M6.5 |
 | 3 | A `RunnerTests` unit test of the next-01:00 computation across time zones and daylight saving changes. The Simulator can't run background tasks, so a real run is a manual check on an iPhone | M4.5 |
 | 4 | `RunnerTests` of the tunnel settings the provider builds; a running tunnel that blocks a test domain and fails open is checked on an iPhone | M5.4 |
-| 5 | The extension's memory measured on the reference iPhone | M5.4, M9.4 |
+| 5 | The extension's memory measured on the Developer Device Platform iPhone if the extension runs there (M1.6), or else on a real iPhone that the owner chooses (ADR-0027) | M5.4, M9.4 |
 | 6 | A check of the extension's `Info.plist` in CI, and `RunnerTests` of the query handler with fixture messages; a real SMS from an unknown number is a manual check | M6.5 |
 | 7 | Code review, and a `RunnerTests` test that both extensions open the blocklist read-only and that `ShieldTunnel` writes only its log | M5.4, M6.5 |
 | 8 | A `RunnerTests` test that reads back `isExcludedFromBackup` on each folder in "Backups" | M2.7, M3.3, M5.4 |
 | Device facts | A `RunnerTests` test on the Simulator, where no passcode is set | M4.3 |
 | PDF | A `RunnerTests` test that renders a fixture document and checks that the file starts with `%PDF-` and has the expected page count | M2.10 |
-| Review, Rate, Share | Manual checks on the reference iPhone, written in the task's `Verify` | M8.2 |
+| Review, Rate, Share | A test on the Developer Device Platform iPhone that taps both buttons, whose screenshots the owner reviews, written in the task's `Verify` | M8.2, M9.3 |

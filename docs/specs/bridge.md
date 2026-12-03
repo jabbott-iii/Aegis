@@ -197,6 +197,10 @@ turns on, such as its async runtime, is decided there.
   bindings on the Android emulator and the iOS Simulator; later tasks add their flows.
 - **The generated-code check** in CI (M1.3) regenerates the bindings and fails on any difference
   (invariant 7).
-- **Lints** (M1.2): `unsafe_code` is denied in this crate, with the one exception on the generated
-  module (invariant 2).
+- **Lints** (M1.2): this crate has its own `[lints]` table, a copy of the workspace's with
+  `unsafe_code = "deny"` in place of `"forbid"`. It can't inherit the workspace lints, because no
+  attribute can relax a `forbid` (rustc's error E0453), and Cargo rejects `workspace = true`
+  beside a lint of the crate's own. The generated module carries the one `#[expect(unsafe_code,
+  reason = "…")]` (invariant 2), and every other crate forbids `unsafe_code`
+  (`.claude/rules/rust.md`, **Unsafe policy**).
 - **Invariant 1** is a review check on every change to this crate.

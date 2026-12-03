@@ -49,10 +49,16 @@ so they can fill them in.
 - **Dependency policy:** ask first, and record each decision in the register in
   `docs/02-dependency-policy.md` (ADR-0007). `aegis-core` uses `std` only. Crates come from
   crates.io, at exact versions in `[workspace.dependencies]`
-- **Unsafe policy:** forbidden in every crate (`unsafe_code = "forbid"`), except the bridge's
-  generated code, `crates/bridge/src/frb_generated.rs`, exempted with `#[expect(…, reason =
-  "…")]` on its `mod` line (ADR-0011). Any other exception, such as a Java Native Interface (JNI)
-  entry point if M0.4 chooses one, needs a decision record of its own
+- **Unsafe policy:** forbidden in every crate, except the bridge's generated code,
+  `crates/bridge/src/frb_generated.rs` (ADR-0011). `[workspace.lints]` sets `unsafe_code =
+  "forbid"`, and every crate but `bridge` also starts its `src/lib.rs` with
+  `#![forbid(unsafe_code)]`, so a crate that leaves out `[lints] workspace = true` still forbids
+  it. `bridge` can't inherit the workspace lints: no attribute can relax a `forbid` (rustc's error
+  E0453), and Cargo rejects `workspace = true` beside a lint of the crate's own. So `bridge`
+  copies the workspace lints into its own `[lints]` table with `unsafe_code = "deny"`, keeps that
+  copy in step with the workspace's, and exempts the generated module with
+  `#[expect(unsafe_code, reason = "…")]` on its `mod` line. Any other exception, such as a Java
+  Native Interface (JNI) entry point if M0.4 chooses one, needs a decision record of its own
 - **Untrusted input:** everything a scan reads: file names and contents in shared storage
   (`scan`); APK and DEX files (`apk`); signature bundles, before and after their signature check
   (`intel`); links, QR text, message text, and documents (`content`); DNS packets from every app

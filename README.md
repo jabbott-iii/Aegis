@@ -41,7 +41,7 @@ M1.1 creates the Flutter project. The earlier Kotlin app was removed for this ne
 
 | Milestone | What works at its end |
 | :- | :- |
-| M0 | The plan, the legal drafts, the reference phones, and the answers on scheduling and threat feeds |
+| M0 | The plan, the legal drafts, the Developer Device Platform phones, and the answers on scheduling and threat feeds |
 | M1 | An app shell on Android and iOS that calls Rust, built and tested in CI |
 | M2 | Manual scans on Android, with reports by year and month, and export |
 | M3 | Nightly and Monday scans, with signature updates |

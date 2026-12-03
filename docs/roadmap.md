@@ -8,9 +8,11 @@
   as "Definition of done for a roadmap task" in `AGENTS.md` says.
 - A milestone's exit criteria are checked by a person: the owner.
 - Within each milestone, work moves through the environments in this order: the Linux host, the
-  Android emulator (API 30 and API 37), macOS CI for iOS, the reference phones (M0.3), then Google
-  Play's testing tracks and TestFlight. When a check needs an environment the session doesn't
-  have, do the rest, leave the box unticked, and add `⏳ needs <environment>: <the check>`.
+  Android emulator (API 30 and API 37), macOS CI for iOS, the physical phones in Developer Device
+  Platform (M0.3; ADR-0027: budgets and real-device checks use documentation, emulators, and
+  Developer Device Platform), then Google Play's testing tracks and TestFlight. When a check
+  needs an environment the session doesn't have, do the rest, leave the box unticked, and add
+  `⏳ needs <environment>: <the check>`.
 - `Decide first` lines are the owner's decisions, and every new package is one of them (ADR-0007:
   ask before each third-party package, and keep a register). A task that relies on a `Proposed`
   record starts by asking the owner to accept, change, or reject it. Record each answer in a dated
@@ -23,7 +25,8 @@
 ## M0 — The plan, and the answers the build waits on
 
 **Goal:** the documents for the new start, drafts of the license and privacy policy, the
-reference phones, and the two spikes whose answers the build depends on.
+Developer Device Platform phones and how each budget is checked, and the two spikes whose answers
+the build depends on.
 
 - [x] **M0.1 — docs: the rules, decisions, and documents for the new start**
   - Note: 2026-12-01: the owner imported Doctrina's skills; adopted the `writing`, `commits`,
@@ -80,24 +83,42 @@ reference phones, and the two spikes whose answers the build depends on.
   - Verify: `diff` of `LICENSE` against Denarii Dolor's `LICENSE` (expect only the listed
     sections to differ); the owner's review, recorded in a dated `Note:`
 
-- [ ] **M0.3 — release: pick the reference phones for the budgets**
+- [ ] **M0.3 — release: pick the Developer Device Platform phones and how each budget is checked**
+  - Note: 2026-12-02: the owner's choice: check the budgets with documentation and emulators
+    wherever those can show the result, and run every check that needs a real phone on Google
+    Cloud's Developer Device Platform, in place of two reference phones on hand (ADR-0027). This
+    task first picked those phones; the owner's choice rescoped it.
   - Depends: M0.1
-  - Decide first: which mid-range Android phone and which iPhone the owner will measure on.
+  - Decide first: the Google Cloud project, with billing, and its monthly spending limit; which
+    mid-range Android phone and which iPhone to pick from Developer Device Platform's catalog. A
+    Google Pixel 6 or later lets the battery budgets read the phone's power use
+    (`docs/04-quality.md`, "Performance budgets").
   - Do:
-    - Record each phone's model, OS version, and storage in the device matrix in
-      `docs/04-quality.md`.
+    - The owner creates the Google Cloud project with billing turned on, turns on Developer Device
+      Platform, and sets a budget alert at the monthly limit.
+    - Record each phone's model, OS version, and storage, and the price of a run, in the device
+      matrix in `docs/04-quality.md`.
+    - Record in a `Note:` what Developer Device Platform's documentation says about each open
+      question in ADR-0027 and `docs/04-quality.md`: iOS signing, entitlements, and app groups;
+      SIM cards; how many extra apps a test can install; and whether a test can run shell
+      commands such as `appops`.
   - Accept:
-    - Every budget in `docs/00-overview.md` names a phone that the owner has on hand.
-  - Verify: read the device matrix in `docs/04-quality.md` (expect both phones listed); the owner
-    confirms both are on hand
+    - The device matrix lists both phones and the price.
+    - Each check in `docs/04-quality.md`, "Performance budgets", can run on the phones picked, or
+      the owner has changed it.
+  - Verify: read the device matrix and the `Note:` (expect both phones, the price, and an answer
+    or "not documented" for each open question); the owner confirms that the project and its
+    budget alert exist
 
 - [ ] **M0.4 — android: spike: scheduled scans at 01:00**
+  - ⏳ needs a real phone (ADR-0027): the 7 nights on a real Android phone. A Developer Device
+    Platform run lasts at most 3 h, so the owner decides where they run when this task starts.
   - Depends: M0.1
   - Do:
     - In `spikes/scheduling/`, which the app never ships, schedule a WorkManager one-time job for
       01:00 and start a foreground service from it.
     - Measure how late the job starts over 7 nights on the API 30 and API 37 emulators with Doze
-      forced (`adb shell dumpsys deviceidle force-idle`), and on the reference Android phone.
+      forced (`adb shell dumpsys deviceidle force-idle`), and on a real Android phone.
     - Find which foreground-service type a scan as long as the full scan's budget may use on
       Android 14 to 17, and its time limits.
     - Compare the two ways a background scan can reach Rust, a Flutter engine kept in the service
@@ -125,8 +146,8 @@ reference phones, and the two spikes whose answers the build depends on.
   - Verify: read the register (expect a dated row per source); read `docs/specs/intel.md`,
     "Sources" (expect each source's terms and size)
 
-**Exit criteria (M0):** the owner has reviewed the legal drafts, has both reference phones on
-hand, and has accepted the choices from both spikes.
+**Exit criteria (M0):** the owner has reviewed the legal drafts, has picked the Developer Device
+Platform phones and set a spending limit, and has accepted the choices from both spikes.
 
 ---
 
@@ -230,8 +251,33 @@ with CI on Linux and macOS.
   - Verify: `flutter gen-l10n` then `git diff --exit-code lib/l10n/` (expect no difference);
     `flutter test` (expect all tests pass)
 
+- [ ] **M1.6 — ci: integration tests on the Developer Device Platform phones**
+  - Note: 2026-12-02: added for ADR-0027 (budgets and real-device checks use documentation,
+    emulators, and Developer Device Platform), the owner's choice.
+  - Depends: M0.3, M1.3
+  - Decide first: approve the Google Cloud CLI and the actions that sign CI in to Google Cloud in
+    the register; how CI signs in, preferring Workload Identity Federation (short-lived tokens
+    that GitHub's own identity grants, so no key file exists) if Developer Device Platform
+    accepts it; how often the job runs, given the price of each run; and the iOS development
+    certificate and provisioning profile that a run on an iPhone needs, stored as CI secrets.
+  - Do:
+    - Add a CI job that builds the Android test APKs and the iOS test bundle, as the
+      `integration_test` package's README gives them for Firebase Test Lab, and runs
+      `integration_test/` on both phones that M0.3 picked, through `gcloud beta device-run
+      sessions submit instrumentation` and `gcloud alpha device-run sessions submit xctest`.
+    - Add the cold-start check that `docs/04-quality.md`, "Performance budgets", gives this task.
+    - Check whether the iOS app keeps its app group and the Network Extension entitlement on the
+      iPhone, and record the answer in a `Note:` for M5.1, M5.4, and M6.5 (ADR-0027).
+  - Accept:
+    - `bridge_test.dart` passes on both phones, and each run's results name the phone, its OS
+      version, and the commit.
+    - No key file or other secret appears in the repository or the logs.
+  - Verify: the workflow's run on GitHub (expect the Developer Device Platform job green, with a
+    run on each phone); `git grep -n private_key` (expect no output)
+
 **Exit criteria (M1):** the owner installs the shell from CI's build on an Android emulator, sees
-the iOS Simulator build's screenshots in both themes, and sees CI green on `main`.
+the iOS Simulator build's screenshots in both themes, and sees CI green on `main`, including the
+runs on both Developer Device Platform phones.
 
 ---
 
@@ -273,6 +319,7 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
     - Build `docs/specs/scan.md`, "Walking storage", "Matching", "Limits", and "Progress and
       canceling", and the target list in "The light scan's hiding spots", tuning that list and
       recording why in a `Note:`.
+    - Add the checks that `docs/04-quality.md`, "Performance budgets", gives this task.
   - Accept:
     - A full scan of a fixture tree finds the EICAR test file wherever it's put; a light scan
       finds it only in the hiding spots.
@@ -317,16 +364,18 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
     screen change each time
 
 - [ ] **M2.6 — android: the scan service, with progress and cancel**
-  - Depends: M0.4, M2.4, M2.5
+  - Depends: M0.4, M1.6, M2.4, M2.5
   - Do:
     - Build `docs/specs/android.md`, "The scan service", with the service type and the way to
       reach Rust that M0.4 chose, and the stream in `docs/specs/bridge.md`, "Progress streams".
+    - Add the checks that `docs/04-quality.md`, "Performance budgets", gives this task.
   - Accept:
     - A full scan of a fixture folder keeps running with the app in the background, shows its
       progress in its notification, and stops when it's canceled from the notification or from
       the app.
   - Verify: `flutter test integration_test/scan_service_test.dart -d <emulator>` on the API 30 and
-    API 37 emulators (expect pass)
+    API 37 emulators (expect pass); the Developer Device Platform job in CI (expect both scans'
+    time and the scan's memory within their budgets on the Android phone)
 
 - [ ] **M2.7 — store: the report database, filed by year and month**
   - Note (from M0.2): 2026-12-01: the owner accepted ADR-0019. ADR-0026 (Aegis keeps its data out
@@ -383,8 +432,9 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
     integration_test/export_test.dart -d <API 37 emulator>` (expect pass); CI's iOS job (expect
     green)
 
-**Exit criteria (M2):** on the reference Android phone, the owner runs both scans by hand, sees the
-test files found, finds the reports by month, filters them, and exports one in each format.
+**Exit criteria (M2):** on the Developer Device Platform Android phone, through Android Device
+Streaming, the owner runs both scans by hand, sees the test files found, finds the reports by
+month, filters them, and exports one in each format.
 
 ---
 
@@ -405,6 +455,9 @@ with signatures updated before each scheduled scan.
   - Verify: `cargo test -p aegis-core --locked`, from `rust/` (expect pass)
 
 - [ ] **M3.2 — android: nightly scans through WorkManager**
+  - ⏳ needs a real phone (ADR-0027): seven real nights on a real Android phone. A Developer
+    Device Platform run lasts at most 3 h, so the owner decides where they run when this task
+    starts.
   - Depends: M2.8, M3.1
   - Decide first: approve WorkManager and its test library in the register; accept ADR-0021 as
     M0.4 left it.
@@ -416,7 +469,7 @@ with signatures updated before each scheduled scan.
     - After a reboot and after a time-zone change, the next due time is still the next local
       01:00.
   - Verify: `flutter test integration_test/schedule_test.dart -d <API 37 emulator>` (expect pass);
-    seven real nights on the reference Android phone (expect seven reports, Monday's full)
+    seven real nights on a real Android phone (expect seven reports, Monday's full)
 
 - [ ] **M3.3 — intel: signature updates**
   - Note (from M0.2): 2026-12-01: on iOS, mark the folder of downloaded bundles excluded from
@@ -446,8 +499,9 @@ with signatures updated before each scheduled scan.
   - Verify: `flutter test test/features/home/` (expect pass); `flutter test
     integration_test/schedule_test.dart -d <API 37 emulator>` (expect pass)
 
-**Exit criteria (M3):** over one week on the reference Android phone, six light scans and one
-Monday full scan each file a report, late starts are marked, and the signatures update.
+**Exit criteria (M3):** over one week on a real Android phone, wherever the owner placed M3.2's
+check (ADR-0027), six light scans and one Monday full scan each file a report, late starts are
+marked, and the signatures update.
 
 ---
 
@@ -477,14 +531,17 @@ its nightly device check.
     emulators (expect pass)
 
 - [ ] **M4.3 — ios: device facts**
+  - ⏳ needs a real phone (ADR-0027): turning a real iPhone's passcode off and on, which no test
+    can do. The owner decides where this runs when the task starts.
   - Depends: M4.1
   - Do:
     - Build `docs/specs/ios.md`, "Device facts".
   - Accept:
     - The Simulator's facts reach the audit, and the facts iOS doesn't expose are reported as
       unknown, not as safe.
-  - Verify: CI's iOS Simulator job with `integration_test/audit_test.dart` (expect green); on the
-    reference iPhone, turn the passcode off and on and observe the finding appear and clear
+  - Verify: CI's iOS Simulator job with `integration_test/audit_test.dart` (expect green); the
+    Developer Device Platform job with the same test on the iPhone (expect green); on a real
+    iPhone, turn the passcode off and on and observe the finding appear and clear
 
 - [ ] **M4.4 — ui: the Device audit screen**
   - Depends: M4.2, M4.3
@@ -496,6 +553,8 @@ its nightly device check.
   - Verify: `flutter test test/features/protection/` (expect pass)
 
 - [ ] **M4.5 — ios: the nightly device check**
+  - ⏳ needs a real phone (ADR-0027): a week on a real iPhone. A Developer Device Platform run
+    lasts at most 1 h on iOS, so the owner decides where it runs when this task starts.
   - Depends: M2.7, M3.3, M4.4
   - Decide first: how the background task reaches Rust, through a Flutter engine or a C
     interface; the choice gets a decision record of its own.
@@ -504,11 +563,11 @@ its nightly device check.
   - Accept:
     - Each run refreshes the bundle and files a device-check report under its year and month.
   - Verify: CI's iOS Simulator job, which calls the task's handler directly (expect green); a week
-    on the reference iPhone (expect a device-check report on most nights, each started after
-    01:00)
+    on a real iPhone (expect a device-check report on most nights, each started after 01:00)
 
-**Exit criteria (M4):** on both reference phones, the owner sees the audit's findings, follows a
-fix, and, on the iPhone, finds a week of device-check reports.
+**Exit criteria (M4):** on both Developer Device Platform phones, the owner sees the audit's
+findings and, on Android, follows a fix; on a real iPhone, the owner finds a week of device-check
+reports (ADR-0027).
 
 ---
 
@@ -518,13 +577,17 @@ fix, and, on the iPhone, finds a week of device-check reports.
 level, on both platforms.
 
 - [ ] **M5.1 — shield: spike: a DNS-only VPN on Android and Rust in an iOS packet tunnel**
-  - Depends: M1.3
+  - ⏳ needs a real phone (ADR-0027), unless M1.6 found that the Developer Device Platform iPhone
+    keeps the app's entitlement and app group: the extension's memory on a real iPhone.
+  - Depends: M1.3, M1.6
   - Do:
     - In `spikes/shield/`, which the app never ships, route only DNS through Android's
       `VpnService`, and check how Android's Private DNS and apps with their own encrypted DNS
-      behave.
+      behave. Check whether a test can accept Android's VPN consent dialog on the Developer
+      Device Platform Android phone.
     - Build an iOS packet-tunnel extension that links a Rust static library, and measure its
-      memory on the Simulator and the reference iPhone.
+      memory on the Simulator, and on the Developer Device Platform iPhone if M1.6 found that the
+      app keeps its entitlement and app group there.
     - Choose how blocked names are answered and which resolver unblocked lookups go to.
     - Check whether the Simulator can run a packet-tunnel provider, and propose a decision record
       for how Swift in the extensions calls Rust, which can't go through the bridge.
@@ -539,6 +602,7 @@ level, on both platforms.
   - Do:
     - Build `docs/specs/shield.md`, "DNS parsing", "Blocking decisions", "Failing open", and
       "Limits", with a fuzz target for the DNS parser.
+    - Add the check that `docs/04-quality.md`, "Performance budgets", gives this task.
   - Accept:
     - Blocked names, their subdomains, and names on the user's allow list are decided as the spec
       says.
@@ -556,21 +620,24 @@ level, on both platforms.
     - When the Rust side fails, lookups keep working and the app shows an alert.
     - When another VPN app takes over, the app shows the Shield as off.
   - Verify: `flutter test integration_test/shield_test.dart -d <emulator>` on the API 30 and API 37
-    emulators (expect pass)
+    emulators (expect pass); the Developer Device Platform job with the same test on the Android
+    phone (expect pass, and the lookup delay within its budget)
 
 - [ ] **M5.4 — ios: the ShieldTunnel extension**
   - Note (from M0.2): 2026-12-01: mark the App Group container's blocklist and log excluded from
     backup (ADR-0026: Aegis keeps its data out of cloud backups; `docs/specs/ios.md`, "Backups").
+  - ⏳ needs a real phone (ADR-0027), unless M1.6 found that the Developer Device Platform iPhone
+    keeps the app's entitlement and app group: the running extension on a real iPhone.
   - Depends: M5.2
   - Do:
     - Build `docs/specs/ios.md`, "The ShieldTunnel extension".
   - Accept:
     - CI builds the extension with the app.
-    - On the reference iPhone, a blocked test domain leads nowhere, other lookups work, and the
-      extension stays under its memory budget.
-  - Verify: CI's iOS job (expect green); on the reference iPhone, look up the test domain in
-    Safari and read the extension's memory in Xcode's debug gauges (expect blocked, and under
-    the budget)
+    - On a real iPhone, a blocked test domain leads nowhere, other lookups work, and the extension
+      stays under its memory budget.
+  - Verify: CI's iOS job (expect green); on the Developer Device Platform iPhone if M1.6 found that
+    the app keeps its entitlement and app group there, or else on a real iPhone, look up the test
+    domain and read the extension's peak memory (expect blocked, and under the budget)
 
 - [ ] **M5.5 — ui: the Shield toggle and its blocked-domain log**
   - Depends: M5.3, M5.4
@@ -583,8 +650,9 @@ level, on both platforms.
     - The log lists each blocked domain with its time and, on Android, its app.
   - Verify: `flutter test test/features/protection/` (expect pass)
 
-**Exit criteria (M5):** on both reference phones, the owner turns the Shield on, sees a test domain
-blocked and logged, and turns it off again.
+**Exit criteria (M5):** on the Developer Device Platform Android phone and on the iPhone that
+M5.4's check ran on, the owner turns the Shield on, sees a test domain blocked and logged, and
+turns it off again.
 
 ---
 
@@ -617,6 +685,9 @@ and iOS files scam texts from unknown senders as junk.
   - Verify: `cargo test -p aegis-content --locked`, from `rust/` (expect pass)
 
 - [ ] **M6.3 — ui: the link and QR checker**
+  - ⏳ needs a real phone (ADR-0027): scanning a printed test QR code with a real phone's camera,
+    which a phone in a data center can't point at anything. The owner decides where this runs
+    when the task starts.
   - Depends: M1.4, M6.1
   - Decide first: how QR codes are decoded, the platform's scanner or a decoder in Rust, and
     whether that needs the camera permission (`docs/specs/content.md`, "QR codes").
@@ -624,8 +695,8 @@ and iOS files scam texts from unknown senders as junk.
     - Build the checker in `docs/specs/app.md`, "Screens".
   - Accept:
     - A pasted link and a scanned QR code each get a verdict that names its rule.
-  - Verify: `flutter test test/features/protection/` (expect pass); scan a test QR code on each
-    reference phone (expect the verdict the spec gives)
+  - Verify: `flutter test test/features/protection/` (expect pass); scan a printed test QR code
+    with a real phone's camera on each platform (expect the verdict the spec gives)
 
 - [ ] **M6.4 — android: scam alerts from notifications**
   - Depends: M2.7, M6.2
@@ -638,6 +709,9 @@ and iOS files scam texts from unknown senders as junk.
     pass)
 
 - [ ] **M6.5 — ios: the MessageFilter extension**
+  - ⏳ needs a real phone (ADR-0027): a text from an unknown number on a real iPhone with a SIM,
+    which no Developer Device Platform phone is documented to have. The owner decides where this
+    runs when the task starts.
   - Depends: M6.2
   - Do:
     - Build `docs/specs/ios.md`, "The MessageFilter extension", and the in-app explanation of how
@@ -645,12 +719,13 @@ and iOS files scam texts from unknown senders as junk.
   - Accept:
     - CI builds the extension, and `RunnerTests` covers its mapping from findings to iOS's junk
       categories.
-    - On the reference iPhone, a text from an unknown number with a scam pattern is filed as junk.
-  - Verify: CI's iOS job (expect green); send the test text to the reference iPhone (expect it
-    under Junk)
+    - On a real iPhone, a text from an unknown number with a scam pattern is filed as junk.
+  - Verify: CI's iOS job (expect green); send the test text to a real iPhone (expect it under
+    Junk)
 
-**Exit criteria (M6):** on both reference phones, the owner checks a link and a QR code; on Android
-sees a scam alert, and on the iPhone sees a scam text filed as junk.
+**Exit criteria (M6):** on both Developer Device Platform phones, the owner checks a link; on a
+real phone, a QR code; on Android, sees a scam alert; and on a real iPhone, sees a scam text filed
+as junk (ADR-0027).
 
 ---
 
@@ -697,8 +772,8 @@ and prompt injection or hidden text.
       checks iOS allows (ADR-0002).
   - Verify: `flutter test test/features/protection/` (expect pass)
 
-**Exit criteria (M7):** on both reference phones, the owner sees each AI check work with its test
-input.
+**Exit criteria (M7):** on both Developer Device Platform phones, the owner sees each AI check
+work with its test input.
 
 ---
 
@@ -734,7 +809,8 @@ once, the user can rate and share it, and the legal documents are in the app.
       listing's link. On iOS, the app requests the review prompt, and both buttons wait for the
       App Store ID that M9.3 adds.
   - Verify: `flutter test test/features/settings/` (expect pass); tap both buttons on the
-    reference Android phone (expect the store page and the share sheet)
+    Developer Device Platform Android phone through Android Device Streaming (expect the store
+    page and the share sheet)
 
 - [ ] **M8.3 — legal: the license, privacy policy, and notices in the app**
   - Note (from M0.2): 2026-12-01: the drafts leave these for this task: the postal address in
@@ -754,8 +830,8 @@ once, the user can rate and share it, and the legal documents are in the app.
   - Verify: `flutter test test/features/settings/` (expect pass); the owner's approval, recorded
     in a dated `Note:`
 
-**Exit criteria (M8):** the owner reviews Settings on both reference phones and reads the legal
-documents in the app.
+**Exit criteria (M8):** the owner reviews Settings on both Developer Device Platform phones and
+reads the legal documents in the app.
 
 ---
 
@@ -797,19 +873,28 @@ documents in the app.
       links (`docs/specs/app.md`, "Sharing the store listing").
   - Accept:
     - TestFlight's beta review approves the build.
-    - On the reference iPhone, **Rate** opens Aegis's App Store page, and **Share** opens the
-      share sheet with the listing's link.
-  - Verify: App Store Connect shows the build approved for external testing; tap both buttons on
-    the reference iPhone (expect the App Store page and the share sheet)
+    - On the Developer Device Platform iPhone, **Rate** opens Aegis's App Store page, and
+      **Share** opens the share sheet with the listing's link.
+  - Verify: App Store Connect shows the build approved for external testing; a test on the
+    Developer Device Platform iPhone taps both buttons (expect its screenshots to show the App
+    Store page and the share sheet)
 
-- [ ] **M9.4 — release: the budgets measured on the reference phones**
-  - Depends: M0.3, M9.1
+- [ ] **M9.4 — release: the budgets measured on the emulator and Device Platform phones**
+  - Note: 2026-12-02: the owner's choice moved these measurements from reference phones on hand to
+    the emulator, documentation, and Developer Device Platform (ADR-0027).
+  - Depends: M0.3, M1.6, M9.1
+  - Decide first: approve AndroidX Macrobenchmark in the register, if the battery budgets read
+    power through its `PowerMetric` (`docs/04-quality.md`, "Performance budgets").
   - Do:
-    - Measure each budget in `docs/00-overview.md` on the reference phones, and the detection and
-      false-positive rates in `docs/04-quality.md`, whose targets the owner sets here.
+    - Measure each budget in `docs/00-overview.md` on the release candidate, where and how
+      `docs/04-quality.md`, "Performance budgets", says, and the detection and false-positive
+      rates in `docs/04-quality.md`, whose targets the owner sets here.
+    - Run each check that ADR-0027 left open, where the owner placed it, or record it as an
+      exception.
   - Accept:
     - Every budget is met, or the owner accepts a recorded exception.
-  - Verify: the measurements in a dated `Note:`, with the phone and the build for each
+  - Verify: the measurements in a dated `Note:`, with the phone, its OS version, the build, and
+    the Developer Device Platform run for each
 
 - [ ] **M9.5 — release: a security review against OWASP MASVS**
   - Depends: M9.1

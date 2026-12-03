@@ -37,8 +37,9 @@ branches".
   `lib/platform/rust/`, and `lib/l10n/app_localizations*.dart`
 - **Mutation command:** none: no tool is chosen, and choosing one is the owner's decision under
   `docs/02-dependency-policy.md`
-- **Performance budgets:** the "Budgets" table in `docs/00-overview.md`; M9.4 measures them on the
-  reference phones that M0.3 picks
+- **Performance budgets:** the "Budgets" table in `docs/00-overview.md`. `docs/04-quality.md`,
+  "Performance budgets", says where each is checked: in CI on the Linux host and the emulator, and
+  on the Developer Device Platform phones that M0.3 picks (ADR-0027). M9.4 measures them all
 - **Security checks:** CodeQL over Kotlin, Swift, Rust, and the workflows (M1.3); a fuzz target
   for every parser in `rust/fuzz/` (M2.4, M5.2), with cargo-fuzz still to be approved as a tool;
   and tests with hostile input in each parser crate's `tests/`, one set for each input the

@@ -42,9 +42,11 @@ so they can fill them in.
 - **Task IDs:** `M<milestone>.<task>`, such as `M2.3`, with these areas in task titles: the crate
   names, `ui`, `android`, `ios`, `ci`, `legal`, `release`, and `docs`.
 - **Environments:** the Linux host (Dart and Rust tests), then the Android emulator (API 30 and
-  API 37), then macOS CI (iOS builds and the Simulator), then the reference phones M0.3 picks
-  (Android, then iPhone), then Google Play's testing tracks and TestFlight. Sessions here have
-  Linux and the Android emulator only; leave a `⏳ needs <environment>` line for the rest.
+  API 37), then macOS CI (iOS builds and the Simulator), then the physical phones in Developer
+  Device Platform that M0.3 picks (Android, then iPhone), with tests run from CI (ADR-0027), then
+  Google Play's testing tracks and TestFlight. Sessions here have Linux and the Android emulator
+  only; leave a `⏳ needs <environment>` line for the rest, and a `⏳ needs a real phone` line for
+  a check that Developer Device Platform can't run.
 - **Definition of done:** "Definition of done for a roadmap task" in `AGENTS.md`; the **Check
   commands** in `flutter.md` and `rust.md` run every check, once M1.1 and M1.2 create them.
 - **Decision log:** `docs/decisions.md`, with `ADR-NNNN`, numbered from ADR-0001 again after the

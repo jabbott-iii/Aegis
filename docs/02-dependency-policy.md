@@ -64,6 +64,8 @@ record proposes. Each task records the license it checked.
 | Code scanning of the workflows | `actions/checkout` v7.0.1 and `github/codeql-action` v4.39.5, both MIT-licensed by GitHub, each pinned to a commit | Approved 2026-12-01 | M1.3, early, with `/set-up-github` |
 | Other CI actions | GitHub's cache action, and any other action CI needs, each pinned to a commit | Open | M1.3 |
 | Rust coverage | rustup's `llvm-tools` component | Open | M1.3 |
+| Physical phones for budgets and device checks (ADR-0027) | Google Cloud's Developer Device Platform, a paid service | Approved 2026-12-02, the owner's choice; M0.3 records the project and the price | M0.3 |
+| Running tests on Developer Device Platform from CI (ADR-0027) | The Google Cloud CLI, and the actions that sign CI in to Google Cloud and install the CLI, each pinned to a commit | Open | M1.6 |
 | Fonts (ADR-0006) | Saira and JetBrains Mono | Open | M1.4 |
 | Localization | `flutter_localizations` from the SDK, and `intl` | Open | M1.5 |
 | Ed25519 signatures (ADR-0014) | `ed25519-dalek` | Open | M2.2 |
@@ -81,4 +83,5 @@ record proposes. Each task records the license it checked.
 | Matching many phrases in one pass | the `aho-corasick` crate, or code of Aegis's own | Open | M6.2 |
 | QR decoding | the platform's scanner, or a decoder in Rust | Open | M6.3 |
 | The review prompt on Android (ADR-0022) | Google Play's In-App Review library | Open | M8.2 |
+| Reading a phone's power use for the battery budgets (`docs/04-quality.md`, "Performance budgets") | AndroidX Macrobenchmark's `PowerMetric` | Open | M9.4 |
 | Mutation testing | none chosen | Open | no task yet; see the roadmap's backlog |

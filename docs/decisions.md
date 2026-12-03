@@ -58,7 +58,8 @@ Kotlin app's log is in the history before commit `6dc14ac`.
 
 ## ADR-0003 — A light scan every night and a full scan on Mondays, from 01:00 local time
 
-- **Status:** Accepted
+- **Status:** Accepted; ADR-0027 leaves open where the seven nights on a real phone run, because
+  Developer Device Platform's test runs last at most 3 h
 - **Date:** 2026-12-01
 - **Context:** The owner asked for a light scan of common hiding spots every night at 01:00 local
   time, and a full scan once a week, on "Monday nights at 01:00", in place of that night's light
@@ -116,7 +117,8 @@ Kotlin app's log is in the history before commit `6dc14ac`.
 
 ## ADR-0005 — Ship Android and iOS together, building iOS on macOS CI
 
-- **Status:** Accepted
+- **Status:** Accepted; ADR-0027 runs the checks that need an iPhone on Developer Device
+  Platform, in place of an iPhone that M0.3 picks
 - **Date:** 2026-12-01
 - **Context:** iOS apps build only with Xcode on macOS. On 2026-12-01 the owner's machine runs
   Linux, and no Mac is available. GitHub Actions offers macOS runners with Xcode.
@@ -603,3 +605,67 @@ Kotlin app's log is in the history before commit `6dc14ac`.
   stores them on Google's or Apple's servers against ADR-0013; an encrypted backup file that the
   user exports and restores, as Denarii Dolor has, which adds a file format and a passphrase flow.
 - **Revisit when:** users ask to carry their reports to a new phone.
+
+## ADR-0027 — Budgets and real-device checks use documentation, emulators, and Developer Device Platform
+
+- **Status:** Accepted
+- **Date:** 2026-12-02
+- **Context:** The plan measured every budget, and ran every check that needs a real phone, on two
+  reference phones that the owner would keep on hand (M0.3). On 2026-12-02 the owner asked whether
+  documentation or emulators could replace them, and chose to use those wherever they can show the
+  result, and a cloud service of physical phones for the rest. The service the owner named first,
+  Firebase Test Lab, is deprecated: Google shuts it down on September 30, 2027, likely before
+  Aegis 1.0, and replaces it with Google Cloud's Developer Device Platform
+  (<https://firebase.google.com/docs/test-lab/migrate-faq>). As of 2026-12-02, Developer Device
+  Platform:
+  - is in preview, so Google may still change it;
+  - runs an Android instrumentation test (a test that runs on the phone beside the app) for up to
+    3 h, and an iOS XCTest run (Apple's test framework) for up to 1 h, on physical iPhones only
+    (<https://docs.cloud.google.com/developer-device-platform/device-run/migrate/flag-command-translation>);
+  - needs billing turned on, charges Firebase Test Lab's prices until April 30, 2027, and then
+    charges by use or by device slot, at prices not yet published;
+  - includes Android Device Streaming, which lets a person use a remote Android phone by hand.
+
+  Its documentation doesn't say what it does to an iOS app's signature. Firebase Test Lab's does:
+  it re-signs each app with its own certificate, can grant only two special entitlements (the
+  permissions Apple signs into an app), Push and Personal VPN, and fails tests that rely on an app
+  group (a folder an app shares with its extensions). Both of Aegis's iOS extensions need an app
+  group, and the Network Shield needs the Network Extension entitlement. Neither service's
+  documentation mentions SIM cards.
+- **Decision** (the owner chose these on 2026-12-02):
+  - Each budget and each check runs in the first environment that can show its result:
+    documentation, such as a phone maker's published battery capacity or a store's reported
+    download size; then the Linux host; then the Android emulator or the iOS Simulator; and only
+    then a physical phone. `docs/04-quality.md`, "Performance budgets", says where each budget is
+    checked.
+  - Checks that need a physical phone run on Developer Device Platform from the start, not on
+    Firebase Test Lab, on one Android phone and one iPhone that M0.3 picks from its catalog. Tests
+    run there from CI (M1.6). On Android, a check that needs a person runs by hand through Android
+    Device Streaming.
+  - Checks that Developer Device Platform can't run stay open, each in a `⏳ needs a real phone`
+    line on its task, and the owner decides where each one runs when its task starts. The known
+    ones: seven nights of scheduled scans (M0.4, M3.2) and a week of iOS device checks (M4.5),
+    which outlast any test run; a text from an unknown number (M6.5); turning an iPhone's passcode
+    off and on (M4.3); scanning a printed QR code with a phone's camera (M6.3); and, unless M1.6
+    finds that the iOS app keeps its entitlements and app group there, the running ShieldTunnel
+    and MessageFilter extensions (M5.1, M5.4, M6.5).
+- **Consequences:**
+  - Good: there are no phones to buy or keep. CI catches a budget regression in the change that
+    causes it, long before M9.4, and each run on a physical phone is repeatable and records its
+    phone, OS version, and build.
+  - Bad: Aegis needs a Google Cloud project with billing, whose price after April 30, 2027 isn't
+    known yet. CI needs access to that project, and test builds (never a user's data) go to
+    Google. A preview service may change its limits. Some checks have no environment yet, and
+    under rule 1 (honest claims) Aegis can't claim what they cover until one of them runs.
+  - Follow-up: M0.3 picks the phones and sets up the project; M1.6 runs `integration_test/` on
+    both phones from CI and checks the iOS app's signature there; each task that builds a
+    budget's part adds that budget's check (`docs/04-quality.md`, "Performance budgets"); M9.4
+    measures every budget for 1.0.
+- **Alternatives considered:** reference phones on hand, the earlier plan, which the owner chose
+  to replace; Firebase Test Lab, which shuts down before 1.0, and whose 45-minute limit for a test
+  on a physical phone equals the full scan's budget; documentation and emulators alone, which
+  can't show battery use, a real phone's storage speed, or the memory limit iOS sets for
+  extensions; other device farms, which the owner didn't choose.
+- **Revisit when:** Developer Device Platform's price after April 30, 2027 exceeds the monthly
+  limit the owner sets in M0.3, its catalog drops a phone that M0.3 picked, it leaves preview with
+  different limits, or a check it can't run blocks a milestone's exit criteria.

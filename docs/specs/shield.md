@@ -165,7 +165,8 @@ the internet (ADR-0016):
 - **A fuzz target**, `rust/fuzz/fuzz_targets/shield_packet.rs` (M5.2), feeds random packets and
   replies to `on_packet` and `on_reply` (invariant 1).
 - **Memory and time:** the spike in M5.1 measures the blocklist's memory at the expected list size,
-  and M9.4 measures the latency budget on the reference phones (`docs/00-overview.md`, "Budgets").
+  M5.2 adds a host benchmark of the work for each packet, and M9.4 measures the latency budget on
+  the Developer Device Platform phones (`docs/04-quality.md`, "Performance budgets").
 - **On devices:** M5.3 and M5.4 check, on the Android emulator and on an iPhone, that a blocked
   name fails to load in a browser, that other sites load, and that killing the Shield restores
   lookups.

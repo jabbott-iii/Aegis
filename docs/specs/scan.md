@@ -71,7 +71,8 @@ light scan checks the parts the next section lists.
 ## The light scan's hiding spots
 
 The light scan targets the places where downloaded and side-loaded threats most often land. This
-list is proposed, and M2.3 tunes it with the owner on the reference phone that M0.3 picks:
+list is proposed, and M2.3 tunes it with the owner on the Developer Device Platform Android phone
+that M0.3 picks, through Android Device Streaming (ADR-0027):
 
 | Target | Why |
 | :- | :- |
@@ -143,9 +144,9 @@ the installed signature bundle (`docs/specs/intel.md`, "The bundle format"):
 ## Limits
 
 Every limit exists so that a hostile folder tree or file can't make a scan run without end or use
-unbounded memory. The values aren't chosen yet: M2.3 sets each from measurements on the reference
-phone that M0.3 picks, against the budgets in `docs/00-overview.md` ("Budgets"), and records them
-here.
+unbounded memory. The values aren't chosen yet: M2.3 sets each from measurements on the Android
+emulator, against the budgets in `docs/00-overview.md` ("Budgets"), and records them here. M2.6
+checks them on the Developer Device Platform Android phone that M0.3 picks (ADR-0027).
 
 | Limit | What it bounds | When it's hit |
 | :- | :- | :- |

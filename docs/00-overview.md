@@ -56,19 +56,23 @@ means saying what each scan skipped and why.
 
 ## Budgets
 
-The owner approved these targets on 2026-12-01. M0.3 picks the reference phones they are measured
-on, and M9.4 measures them.
+The owner approved these targets on 2026-12-01. On 2026-12-02 the owner chose how they are
+checked (ADR-0027): with documentation and emulators wherever those can show the result, and
+where only a real phone can, on physical phones in Google Cloud's Developer Device Platform, a
+service that runs tests on phones in Google's data centers. M0.3 picks those phones,
+`docs/04-quality.md` ("Performance budgets") says how each budget is checked, and M9.4 measures
+them all before 1.0.
 
 | Budget | Target |
 | :- | :- |
-| Light scan time | ≤ 2 min on the reference Android phone (M0.3) |
-| Light scan battery | ≤ 0.5% of a full charge per scan on the reference Android phone (M0.3) |
-| Full scan time | ≤ 45 min for 100,000 files and 150 installed apps on the reference Android phone (M0.3) |
-| Full scan battery | ≤ 5% of a full charge per scan on the reference Android phone (M0.3) |
-| Scan memory | ≤ 150 MB peak for the whole app during a scan on the reference Android phone (M0.3) |
-| Network Shield extension memory on iOS | ≤ 40 MB peak, under iOS's limit for Network Extension processes, on the reference iPhone (M0.3) |
-| Network Shield lookup delay | ≤ 20 ms added at the 95th percentile on each reference phone (M0.3) |
-| Cold start | ≤ 1.5 s to the first frame on each reference phone (M0.3) |
+| Light scan time | ≤ 2 min on the Device Platform Android phone (M0.3) |
+| Light scan battery | ≤ 0.5% of a full charge per scan on the Device Platform Android phone (M0.3) |
+| Full scan time | ≤ 45 min for 100,000 files and 150 installed apps on the Device Platform Android phone (M0.3) |
+| Full scan battery | ≤ 5% of a full charge per scan on the Device Platform Android phone (M0.3) |
+| Scan memory | ≤ 150 MB peak for the whole app during a scan on the Device Platform Android phone (M0.3) |
+| Network Shield extension memory on iOS | ≤ 40 MB peak, under iOS's limit for Network Extension processes, on the Device Platform iPhone (M0.3) |
+| Network Shield lookup delay | ≤ 20 ms added at the 95th percentile on each Device Platform phone (M0.3) |
+| Cold start | ≤ 1.5 s to the first frame on each Device Platform phone (M0.3) |
 | Download size | ≤ 40 MB for each platform's store download, measured from the store's reported size |
 
 ## Assumptions
@@ -87,6 +91,10 @@ Revisit these if any turns out to be wrong.
   confirms it.
 - The owner has a Google Play developer account and an Apple Developer Program membership for
   publishing.
+- Google Cloud's Developer Device Platform, in preview on 2026-12-02, offers a mid-range Android
+  phone and an iPhone that Aegis's tests can run on, at a price the owner accepts after April 30,
+  2027 (ADR-0027: budgets and real-device checks use documentation, emulators, and Developer
+  Device Platform). M0.3 picks the phones, and M1.6 runs the first tests there.
 
 ## Scope estimate
 
@@ -119,4 +127,5 @@ weeks, and **XL** is more than six weeks.
 | A threat feed's license or terms change | The spike in M0.5 records each source's terms in `docs/specs/intel.md`, and a source can be dropped from the next bundle |
 | The iOS Network Shield extension runs out of memory | The spike in M5.1 measures Rust in the extension before M5.4 builds it |
 | Nightly scans drain the battery | Battery budgets above, and a scheduled scan that waits for the battery not to be low (ADR-0021) |
+| Developer Device Platform changes in preview, costs too much, or can't run a check | Every budget also has a check in CI on the host or the emulator (`docs/04-quality.md`, "Performance budgets"); a check it can't run stays open on its task for the owner to place (ADR-0027) |
 | The plan is too big for one developer | Milestones deliver in order of value: manual Android scans and reports first (M2), then the schedule (M3), then the other protections |

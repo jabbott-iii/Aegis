@@ -203,8 +203,8 @@ both are true:
 ## Limits
 
 These limits keep hostile archives from exhausting memory or time. The values aren't chosen yet:
-M2.4 sets each from the largest legitimate apps on the reference phone that M0.3 picks, plus a
-margin, and records them here.
+M2.4 sets each from the largest legitimate apps installed on the Developer Device Platform
+Android phone that M0.3 picks (ADR-0027), plus a margin, and records them here.
 
 | Limit | What it bounds |
 | :- | :- |

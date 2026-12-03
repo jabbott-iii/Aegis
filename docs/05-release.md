@@ -10,7 +10,7 @@ M2.2 and M3.3.
 | Profile | Built with | Used for |
 | :- | :- | :- |
 | Debug | `flutter run`, `flutter build apk --debug`, `flutter build ios --simulator --debug` | Development, `integration_test/`, and CI |
-| Profile | `flutter build apk --profile`, `flutter build ios --profile` | Measuring the budgets on the reference phones (M9.4) |
+| Profile | `flutter build apk --profile`, `flutter build ios --profile` | Measuring the budgets on the emulator and the Device Platform phones (M9.4) |
 | Release | `flutter build appbundle --release`, `flutter build ipa --release` | The stores, signed by the release workflow (M9.1) |
 
 Every profile has the same permissions and features, and none logs a user's files, apps, or
@@ -94,8 +94,9 @@ license and privacy policy follow Denarii Dolor's).
 Before a build is promoted to production on either store:
 
 - [ ] Every CI job passes on the tagged commit.
-- [ ] The budgets in `docs/00-overview.md`, "Budgets", were measured on the reference phones for
-  this release (M9.4).
+- [ ] The budgets in `docs/00-overview.md`, "Budgets", were measured for this release as
+  `docs/04-quality.md` ("Performance budgets") says, on the emulator and the Device Platform
+  phones (M9.4).
 - [ ] The security review against OWASP's Mobile Application Security Verification Standard
   (MASVS) is done, and each finding is fixed or accepted by the owner in a dated `Note:` on M9.5.
 - [ ] Google Play's permission declarations match the app: "All files access"
@@ -108,5 +109,5 @@ Before a build is promoted to production on either store:
   M9.3).
 - [ ] `PRIVACY.md` and `LICENSE` describe this release, and the copies in the app match them
   (ADR-0008; M8.3).
-- [ ] The store listings claim only protections verified on the reference phones (M9.6).
+- [ ] The store listings claim only protections verified on a real phone (M9.6; ADR-0027).
 - [ ] The current signature bundle verifies with the root public key in this build (M2.2).

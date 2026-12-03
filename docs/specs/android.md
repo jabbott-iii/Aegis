@@ -308,7 +308,7 @@ only a fixture folder it creates, never the tester's own files.
 | 8 | An integration test without "All files access" that checks the report's skipped list; granting access is a manual check in the task's `Verify` | M2.5 |
 | 1, 3 | An integration test that scans a fixture folder through the service, cancels a second run, and checks the reports' outcomes | M2.6 |
 | 4 | Unit tests of the next-due-time computation in Rust (`docs/specs/core.md`), and an integration check of the pending job's delay; M3.2 decides how to read it, because WorkManager's test library needs approval in the register | M3.2 |
-| 4, across real nights | Seven nights on the reference phone that M0.3 picks: six light scans and a full scan on Monday, each started at or after 01:00 | M3.2 |
+| 4, across real nights | Seven nights on a real Android phone: six light scans and a full scan on Monday, each started at or after 01:00. A Developer Device Platform run lasts at most 3 h, so the owner decides where this runs when M3.2 starts (ADR-0027) | M3.2 |
 | 5 | An integration test that turns the Shield on and checks that a blocked test domain gets the blocked answer; then it stops the Rust loop through a test hook and checks that lookups still work and the notification appears. Accepting the VPN consent dialog is manual if the test can't do it | M5.3 |
 | 6 | An integration test that posts a message notification with a fixture scam text and finds the finding, then turns the toggle off and checks that the component is disabled | M6.4 |
 | Device facts | An integration test that changes settings with `adb shell settings put` on the emulator and checks the facts Kotlin reports | M4.2 |

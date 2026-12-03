@@ -46,7 +46,9 @@ through these environments in order, as the **Environments** in
 1. The Linux host: Rust and Dart unit tests.
 2. The Android emulator, on API 30 and API 37: Android builds and `integration_test/`.
 3. macOS CI: iOS builds and `integration_test/` on the iOS Simulator (from M1.3).
-4. The reference phones that M0.3 picks: the Android phone first, then the iPhone.
+4. The physical phones in Google Cloud's Developer Device Platform that M0.3 picks, with tests
+   run from CI: the Android phone first, then the iPhone (ADR-0027: budgets and real-device checks
+   use documentation, emulators, and Developer Device Platform).
 5. Google Play's testing tracks and TestFlight (`docs/05-release.md`).
 
 A session on the owner's machine has the first two. A check that needs a later environment stays
@@ -160,7 +162,7 @@ an app are listed in `docs/specs/ios.md`, "Device facts" (M4.3).
 ## Invariants tested on every platform
 
 Each of these runs on the Android emulator and on the iOS Simulator in CI from the task named,
-and on the reference phones before 1.0 (M9.4):
+and on the Device Platform phones before 1.0 (M9.4):
 
 - The app starts, shows its shell, and calls Rust (M1.2, M1.4).
 - No feature that affects other apps is on until the user turns it on (ADR-0004; M5.5, M6.4, and

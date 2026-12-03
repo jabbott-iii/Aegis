@@ -2,8 +2,8 @@
 
 A bug in a security app becomes a weakness on every phone that runs it, and a false positive can
 cost a user their files. This document gives Aegis's test layers, how it measures detection, how
-it handles malware samples, the devices it tests on, the automated checks, and the checklists for
-review.
+it handles malware samples, the devices it tests on, how it checks the performance budgets, the
+automated checks, and the checklists for review.
 
 `.claude/rules/testing.md` says how every test is written: never weakened to pass, exact and
 deterministic, with coverage floors, fuzzing, and security tests. The **Test layout** and **Check
@@ -19,10 +19,15 @@ live and which commands run them. This document keeps only what is Aegis's own.
 | Fuzz targets | Every parser of untrusted input, in `rust/fuzz/` | Linux host, and a short run in CI | M2.4, M5.2 |
 | Dart unit and widget tests | View models with hand-written fakes, and each screen's states | Linux host | M1.4 |
 | `integration_test/` | Whole flows: Dart → bridge → Rust, and Dart → channel → Kotlin or Swift | Android emulator (API 30 and API 37), iOS Simulator on macOS CI | M1.2 |
-| Manual checks | What needs a person or real hardware: granting "All files access", a night of scheduled scans, the Shield beside another VPN, an iPhone's extensions | The reference phones (M0.3) | Written in each task's `Verify` |
+| Developer Device Platform runs | `integration_test/` and the budgets' checks on physical phones | The Android phone and the iPhone that M0.3 picks, from CI (ADR-0027: budgets and real-device checks use documentation, emulators, and Developer Device Platform) | M1.6 |
+| Manual checks | What needs a person: granting "All files access", following a fix, the Shield beside another VPN, and the checks that ADR-0027 leaves open, such as a week of scheduled scans or a text from an unknown number | The Developer Device Platform phones, or for an open check, the real phone the owner chooses | Written in each task's `Verify` |
 
 A manual check is written as steps and an expected result in its task's `Verify` line, and the
-task's notes record who ran it, on which phone, and when.
+task's notes record who ran it, on which phone, and when. On Android, a person runs it on the
+Developer Device Platform phone through Android Device Streaming, which shows the remote phone's
+screen and takes taps and typing. Streaming covers only Android, so on the iPhone a test performs
+the steps and the person reviews its screenshots. A check that ADR-0027 leaves open runs on the
+real phone the owner chooses when its task starts.
 
 Rust code reads no clock and no time zone; tests pass the moments they need, so every schedule
 and report test is deterministic (`docs/specs/core.md`, "The schedule rules").
@@ -71,11 +76,41 @@ on these numbers: a detection rate below its target is that record's trigger to 
 | Android emulator, API 30 | The oldest supported Android, in `integration_test/` | M1.1 |
 | Android emulator, API 37 | The newest Android, in `integration_test/` | M1.1 |
 | iOS Simulator | iOS builds and `integration_test/` on macOS CI | M1.3 |
-| Reference Android phone | Budgets, nightly scans, the Shield, manual checks | M0.3 |
-| Reference iPhone | The extensions, nightly device checks, manual checks | M0.3 |
+| Developer Device Platform Android phone | Budgets, device checks, and manual checks through Android Device Streaming | M0.3 |
+| Developer Device Platform iPhone | Device checks, the cold start, and the extensions if they run there (M1.6) | M0.3 |
+
+M0.3 records each Developer Device Platform phone's model, OS version, and storage here, and the
+price of a run. That service, in preview on 2026-12-02, runs a test for up to 3 h on an Android
+phone and 1 h on an iPhone, so nothing that takes longer, such as a week of scheduled scans, can
+run there (ADR-0027).
 
 The owner's machine has 15 GB of memory; Gradle and an emulator together can run it out of
 memory, so run one emulator at a time.
+
+## Performance budgets
+
+Each budget in `docs/00-overview.md`, "Budgets", is checked in the first environment that can
+show its result (ADR-0027). The checks on the Linux host and the emulator run in CI on every
+change and fail the job on a regression: a slower algorithm, a leak, or a bigger app. Their times
+don't convert to a phone's, so they don't decide whether a budget is met. The checks on the
+Developer Device Platform phones measure the budget itself, in the CI job that M1.6 adds, and
+M9.4 measures every budget on the release candidate.
+
+| Budget | In CI, on the host or the emulator | On a Developer Device Platform phone | From |
+| :- | :- | :- | :- |
+| Light and full scan time | Rust tests count the work a scan does over generated trees of 1,000 and 10,000 files: each file opened once and each byte hashed once, so work that grows faster than the file count fails | A timed light scan, and a timed full scan of 100,000 generated files with as many extra apps as a run can install, on the Android phone | M2.3, M2.6 |
+| Light and full scan battery | None: the emulator has no battery | The energy a scan uses on the Android phone, read from its power rails by Macrobenchmark's `PowerMetric`, divided by the battery capacity the phone's maker publishes | M9.4 |
+| Scan memory | Rust's peak heap during a scan, counted by a test allocator, and the whole app's peak on the API 37 emulator from `dumpsys meminfo` | The whole app's peak during a full scan, from `dumpsys meminfo`, on the Android phone | M2.3, M2.6 |
+| Network Shield extension memory on iOS | Rust's heap at the expected blocklist size, on the host | The extension's peak on the iPhone, if the extension runs there (M1.6); otherwise open (ADR-0027) | M5.1, M5.4 |
+| Network Shield lookup delay | A host benchmark of Rust's work for each packet, which fails above a limit that M5.2 sets | Lookups timed with the Shield on and off on the Android phone, and on the iPhone if the extension runs there | M5.2, M5.3, M5.4 |
+| Cold start | The time to the first frame on the API 37 emulator, which fails when it grows | The time to the first frame on each phone | M1.6 |
+| Download size | The size of the signed Android App Bundle and IPA, which fails when it grows | None: the size that Play Console and App Store Connect report is the measure | M9.1 |
+
+`PowerMetric` reads the power rails (the phone's own sensors of current on each power supply)
+that only the Google Pixel 6 and later phones expose, so M0.3 prefers such a phone. A phone in a
+data center may stay on its charger, so a drop in its battery level can't measure a scan.
+`PowerMetric` is experimental, and no documentation says whether it works on Developer Device
+Platform; if it doesn't, the battery budgets stay open (ADR-0027).
 
 ## Automated checks and CI
 
@@ -103,8 +138,8 @@ the **CI** in `.claude/rules/testing.md` says:
   new dependency (`docs/02-dependency-policy.md`).
 - **Required checks:** making these jobs required before a merge is a repository setting only the
   owner can change.
-- **Performance budgets:** no test enforces the budgets in `docs/00-overview.md`, "Budgets", until
-  M9.4 measures them on the reference phones.
+- **Performance budgets:** each check in "Performance budgets" above fails its job, from the task
+  that table names.
 
 ## Review checklists
 
