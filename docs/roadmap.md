@@ -88,6 +88,51 @@ the build depends on.
     wherever those can show the result, and run every check that needs a real phone on Google
     Cloud's Developer Device Platform, in place of two reference phones on hand (ADR-0027). This
     task first picked those phones; the owner's choice rescoped it.
+  - Note: 2026-12-04: the owner's choices: a Google Pixel 8a on Android 15 (`akita-35`) and an
+    iPhone SE (3rd generation) on iOS 26.3 (`iphonese3-26-3`), now in the device matrix in
+    `docs/04-quality.md` with the price; a new Google Cloud project for Aegis alone; and a budget
+    alert at $50 a month. A budget alert sends email but doesn't stop spending.
+  - Note: 2026-12-04: what Developer Device Platform's documentation said on December 3–4, 2026,
+    about each open question:
+    - iOS signing, entitlements, and app groups: it re-signs the app and its test bundle with a
+      provisioning profile of its own (Apple's file that names the certificate, phones, and
+      entitlements an app may use), so a build needs only a valid development certificate and
+      profile, with no phones to register
+      ([iOS XCTest](https://docs.cloud.google.com/developer-device-platform/device-run/ios)). It
+      doesn't say which entitlements or app groups survive that, and its flags have no
+      counterpart to Firebase Test Lab's `--test-special-entitlements`
+      ([flag translation](https://docs.cloud.google.com/developer-device-platform/migrate/flag-command-translation)).
+      M1.6 checks this on the iPhone, as ADR-0027 says.
+    - SIM cards: not documented, by Developer Device Platform or by Firebase Test Lab.
+    - Extra apps: an Android run installs at most 20 packages in all, through
+      `--pre-target-apps` and `--post-target-apps`, and doesn't say whether the app under test
+      counts; an iOS run installs at most 20 extra IPAs
+      ([sessions reference](https://docs.cloud.google.com/developer-device-platform/reference/device-run/rest/v1alpha/projects.locations.sessions)).
+    - Shell commands such as `appops`: not documented. A run grants every runtime permission by
+      default, can capture `dumpsys` output and a bug report
+      ([Android instrumentation](https://docs.cloud.google.com/developer-device-platform/device-run/android-instrument)),
+      and a separate kind of run starts a native program or a `/system/bin/sh` script on the
+      phone
+      ([Android executable](https://docs.cloud.google.com/developer-device-platform/device-run/android-executable)).
+      The catalog's example output shows a Pixel as a production (`user`) build, which doesn't
+      allow `adb root`.
+    - Also not documented: each phone's storage and memory, power rails, Macrobenchmark, and
+      whether a phone stays on its charger
+      ([device catalog](https://docs.cloud.google.com/developer-device-platform/device-catalog)).
+    - iOS is still early: the overview says iOS support is coming soon, iOS runs use `gcloud
+      alpha`, and the troubleshooting page makes no commitment to Flutter Driver, though
+      `integration_test/` runs as a plain instrumentation test and XCTest
+      ([overview](https://docs.cloud.google.com/developer-device-platform/overview),
+      [troubleshooting](https://docs.cloud.google.com/developer-device-platform/troubleshooting)).
+  - Note: 2026-12-04: ADR-0027's context, written on 2026-12-02, says the prices after April 30,
+    2027 weren't published. They are now: $0.20 a minute on a physical phone, or $250 a month for
+    a reserved device slot (`docs/04-quality.md`, "Device matrix").
+  - ⏳ needs the owner's Google Cloud account: create the project for Aegis with billing turned
+    on, enable the three APIs that the
+    [quickstart](https://docs.cloud.google.com/developer-device-platform/quickstart) lists
+    (`gcloud services enable devicerun.googleapis.com devicestreaming.googleapis.com
+    testing.googleapis.com`), set the
+    budget alert at $50 a month, and confirm that both exist in a dated `Note:`.
   - Depends: M0.1
   - Decide first: the Google Cloud project, with billing, and its monthly spending limit; which
     mid-range Android phone and which iPhone to pick from Developer Device Platform's catalog. A
@@ -254,6 +299,15 @@ with CI on Linux and macOS.
 - [ ] **M1.6 — ci: integration tests on the Developer Device Platform phones**
   - Note: 2026-12-02: added for ADR-0027 (budgets and real-device checks use documentation,
     emulators, and Developer Device Platform), the owner's choice.
+  - Note (from M0.3): 2026-12-04: the phones are `akita-35` and `iphonese3-26-3`. Google's
+    [list of products that support identity federation](https://docs.cloud.google.com/iam/docs/federated-identity-supported-services)
+    doesn't name Device Run, so whether CI can sign in through Workload Identity Federation
+    isn't documented. From January 18, 2027, the account that submits a run needs
+    `roles/storage.objectViewer` on its input buckets and `roles/storage.objectUser` on its
+    output buckets
+    ([share storage](https://docs.cloud.google.com/developer-device-platform/device-run/share-storage)).
+    The catalog lists neither phone's storage, so record what each phone reports in the device
+    matrix in `docs/04-quality.md`.
   - Depends: M0.3, M1.3
   - Decide first: approve the Google Cloud CLI and the actions that sign CI in to Google Cloud in
     the register; how CI signs in, preferring Workload Identity Federation (short-lived tokens
@@ -364,6 +418,10 @@ finds, finds every report by year and month, and exports one as CSV or PDF.
     screen change each time
 
 - [ ] **M2.6 — android: the scan service, with progress and cancel**
+  - Note (from M0.3): 2026-12-04: a Developer Device Platform run on Android installs at most 20
+    packages in all, and its documentation doesn't say whether the app under test counts. At
+    least 130 of the full scan's 150 installed apps must therefore already be on the Pixel 8a;
+    record how many apps the phone holds during the run.
   - Depends: M0.4, M1.6, M2.4, M2.5
   - Do:
     - Build `docs/specs/android.md`, "The scan service", with the service type and the way to

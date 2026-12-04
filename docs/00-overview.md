@@ -59,9 +59,10 @@ means saying what each scan skipped and why.
 The owner approved these targets on 2026-12-01. On 2026-12-02 the owner chose how they are
 checked (ADR-0027): with documentation and emulators wherever those can show the result, and
 where only a real phone can, on physical phones in Google Cloud's Developer Device Platform, a
-service that runs tests on phones in Google's data centers. M0.3 picks those phones,
-`docs/04-quality.md` ("Performance budgets") says how each budget is checked, and M9.4 measures
-them all before 1.0.
+service that runs tests on phones in Google's data centers. On 2026-12-04 the owner picked those
+phones in M0.3: a Google Pixel 8a and an iPhone SE (3rd generation) (`docs/04-quality.md`,
+"Device matrix"). `docs/04-quality.md` ("Performance budgets") says how each budget is checked,
+and M9.4 measures them all before 1.0.
 
 | Budget | Target |
 | :- | :- |
@@ -94,7 +95,7 @@ Revisit these if any turns out to be wrong.
 - Google Cloud's Developer Device Platform, in preview on 2026-12-02, offers a mid-range Android
   phone and an iPhone that Aegis's tests can run on, at a price the owner accepts after April 30,
   2027 (ADR-0027: budgets and real-device checks use documentation, emulators, and Developer
-  Device Platform). M0.3 picks the phones, and M1.6 runs the first tests there.
+  Device Platform). M0.3 picked the phones, and M1.6 runs the first tests there.
 
 ## Scope estimate
 

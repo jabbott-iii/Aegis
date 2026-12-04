@@ -76,13 +76,35 @@ on these numbers: a detection rate below its target is that record's trigger to 
 | Android emulator, API 30 | The oldest supported Android, in `integration_test/` | M1.1 |
 | Android emulator, API 37 | The newest Android, in `integration_test/` | M1.1 |
 | iOS Simulator | iOS builds and `integration_test/` on macOS CI | M1.3 |
-| Developer Device Platform Android phone | Budgets, device checks, and manual checks through Android Device Streaming | M0.3 |
-| Developer Device Platform iPhone | Device checks, the cold start, and the extensions if they run there (M1.6) | M0.3 |
+| Developer Device Platform Android phone: Google Pixel 8a on Android 15 (API 35), catalog ID `akita-35` | Budgets, device checks, and manual checks through Android Device Streaming | M0.3 |
+| Developer Device Platform iPhone: iPhone SE (3rd generation) on iOS 26.3, catalog ID `iphonese3-26-3` | Device checks, the cold start, and the extensions if they run there (M1.6) | M0.3 |
 
-M0.3 records each Developer Device Platform phone's model, OS version, and storage here, and the
-price of a run. That service, in preview on 2026-12-02, runs a test for up to 3 h on an Android
+The owner picked both phones on 2026-12-04 (M0.3). The Pixel 8a, with Google's Tensor G3 chip,
+stands for a mid-range Android phone, and it also offers Android Device Streaming. The iPhone SE
+(3rd generation), with Apple's A15 chip, is the slowest iPhone in the catalog, so the cold start
+is checked on the hardest case. The
+[device catalog](https://docs.cloud.google.com/developer-device-platform/device-catalog) lists
+neither phone's storage. The Pixel 8a is sold with 128 or 256 GB, and the iPhone SE (3rd
+generation) with 64, 128, or 256 GB; M1.6 records what each phone reports. The catalog's iPhones
+run only iOS 18.3, 18.4, 26.3, and 26.5, so iOS 15 to 17 are checked only on the Simulator.
+
+Developer Device Platform, in preview on 2026-12-02, runs a test for up to 3 h on an Android
 phone and 1 h on an iPhone, so nothing that takes longer, such as a week of scheduled scans, can
 run there (ADR-0027).
+
+The price, from Google's
+[product page](https://cloud.google.com/products/developer-device-platform#pricing) on
+2026-12-04:
+
+| Use of a physical phone | During the preview | From April 2027 |
+| :- | :- | :- |
+| A test run | $0.083 a minute | $0.20 a minute, or $250 a month for a reserved device slot |
+| Android Device Streaming | $0.15 a minute | $0.20 a minute, or the same $250 slot, which covers both |
+
+Runs are billed by the second, with a one-minute minimum. Ten minutes on one phone cost $0.83
+during the preview and $2.00 from April 2027, and a slot pays for itself above 1,250 minutes a
+month. The owner chose a budget alert at $50 a month for Aegis's Google Cloud project (M0.3). A
+budget alert sends email but doesn't stop spending.
 
 The owner's machine has 15 GB of memory; Gradle and an emulator together can run it out of
 memory, so run one emulator at a time.
@@ -107,10 +129,14 @@ M9.4 measures every budget on the release candidate.
 | Download size | The size of the signed Android App Bundle and IPA, which fails when it grows | None: the size that Play Console and App Store Connect report is the measure | M9.1 |
 
 `PowerMetric` reads the power rails (the phone's own sensors of current on each power supply)
-that only the Google Pixel 6 and later phones expose, so M0.3 prefers such a phone. A phone in a
-data center may stay on its charger, so a drop in its battery level can't measure a scan.
-`PowerMetric` is experimental, and no documentation says whether it works on Developer Device
-Platform; if it doesn't, the battery budgets stay open (ADR-0027).
+that only the Google Pixel 6 and later phones expose, so M0.3 picked a Pixel. Google's
+[Macrobenchmark documentation](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-metrics)
+names the Pixel 6, the Pixel 6 Pro, and newer phones, without saying whether that includes the
+"a" models such as the Pixel 8a; `PowerMetric.deviceSupportsHighPrecisionTracking()` answers it
+on the phone. A phone in a data center may stay on its charger, so a drop in its battery level
+can't measure a scan. `PowerMetric` is experimental, and no documentation says whether it works
+on Developer Device Platform. If it doesn't, or the Pixel 8a has no power rails, the battery
+budgets stay open (ADR-0027).
 
 ## Automated checks and CI
 
